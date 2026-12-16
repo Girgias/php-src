@@ -53,7 +53,7 @@ const ZEND_VM_KIND_GOTO     = 3;
 const ZEND_VM_KIND_HYBRID   = 4;
 const ZEND_VM_KIND_TAILCALL = 5;
 
-$vm_op_flags = array(
+const VM_OPS_FLAGS = [
     "ZEND_VM_OP_SPEC"         => 1<<0,
     "ZEND_VM_OP_CONST"        => 1<<1,
     "ZEND_VM_OP_TMPVAR"       => 1<<2,
@@ -92,13 +92,13 @@ $vm_op_flags = array(
     // unused 0x0c000000,
     "ZEND_VM_NO_CONST_CONST"  => 0x40000000,
     "ZEND_VM_COMMUTATIVE"     => 0x80000000,
-);
+];
 
-foreach ($vm_op_flags as $name => $val) {
+foreach (VM_OPS_FLAGS as $name => $val) {
     define($name, $val);
 }
 
-$vm_op_decode = array(
+const VM_OP_DECODE = [
     "ANY"                  => 0,
     "CONST"                => ZEND_VM_OP_SPEC | ZEND_VM_OP_CONST,
     "TMP"                  => ZEND_VM_OP_SPEC,
@@ -117,9 +117,9 @@ $vm_op_decode = array(
     "CONSTRUCTOR"          => ZEND_VM_OP_CONSTRUCTOR,
     "CONST_FETCH"          => ZEND_VM_OP_CONST_FETCH,
     "CACHE_SLOT"           => ZEND_VM_OP_CACHE_SLOT,
-);
+];
 
-$vm_ext_decode = array(
+const VM_EXT_DECODE = [
     "NUM"                  => ZEND_VM_EXT_NUM,
     "LAST_CATCH"           => ZEND_VM_EXT_LAST_CATCH,
     "JMP_ADDR"             => ZEND_VM_EXT_JMP_ADDR,
@@ -135,26 +135,26 @@ $vm_ext_decode = array(
     "SRC"                  => ZEND_VM_EXT_SRC,
     "CACHE_SLOT"           => ZEND_VM_EXT_CACHE_SLOT,
     "DIM_WRITE"            => ZEND_VM_EXT_DIM_WRITE,
-);
+];
 
-$vm_kind_name = array(
+const VM_KIND_NAME = [
     ZEND_VM_KIND_CALL      => "ZEND_VM_KIND_CALL",
     ZEND_VM_KIND_SWITCH    => "ZEND_VM_KIND_SWITCH",
     ZEND_VM_KIND_GOTO      => "ZEND_VM_KIND_GOTO",
     ZEND_VM_KIND_HYBRID    => "ZEND_VM_KIND_HYBRID",
     ZEND_VM_KIND_TAILCALL  => "ZEND_VM_KIND_TAILCALL",
-);
+];
 
-$op_types = array(
+const OP_TYPES = [
     "ANY",
     "CONST",
     "TMP",
     "VAR",
     "UNUSED",
     "CV",
-);
+];
 
-$op_types_ex = array(
+const OP_TYPES_EX = [
     "ANY",
     "CONST",
     "TMPVARCV",
@@ -163,9 +163,9 @@ $op_types_ex = array(
     "VAR",
     "UNUSED",
     "CV",
-);
+];
 
-$prefix = array(
+const PREFIX = [
     "ANY"      => "",
     "TMP"      => "_TMP",
     "VAR"      => "_VAR",
@@ -174,9 +174,9 @@ $prefix = array(
     "CV"       => "_CV",
     "TMPVAR"   => "_TMPVAR",
     "TMPVARCV" => "_TMPVARCV",
-);
+];
 
-$commutative_order = array(
+const COMMUTATIVE_ORDER = [
     "ANY"      => 0,
     "TMP"      => 1,
     "VAR"      => 2,
@@ -185,9 +185,9 @@ $commutative_order = array(
     "CV"       => 4,
     "TMPVAR"   => 2,
     "TMPVARCV" => 4,
-);
+];
 
-$op1_type = array(
+const OP1_TYPE = [
     "ANY"      => "opline->op1_type",
     "TMP"      => "IS_TMP_VAR",
     "VAR"      => "IS_VAR",
@@ -196,9 +196,9 @@ $op1_type = array(
     "CV"       => "IS_CV",
     "TMPVAR"   => "(IS_TMP_VAR|IS_VAR)",
     "TMPVARCV" => "(IS_TMP_VAR|IS_VAR|IS_CV)",
-);
+];
 
-$op2_type = array(
+const OP2_TYPE = [
     "ANY"      => "opline->op2_type",
     "TMP"      => "IS_TMP_VAR",
     "VAR"      => "IS_VAR",
@@ -207,9 +207,9 @@ $op2_type = array(
     "CV"       => "IS_CV",
     "TMPVAR"   => "(IS_TMP_VAR|IS_VAR)",
     "TMPVARCV" => "(IS_TMP_VAR|IS_VAR|IS_CV)",
-);
+];
 
-$op1_get_zval_ptr = array(
+const OP1_GET_ZVAL_PTR = [
     "ANY"      => "get_zval_ptr(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -218,9 +218,9 @@ $op1_get_zval_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_zval_ptr = array(
+const OP2_GET_ZVAL_PTR = [
     "ANY"      => "get_zval_ptr(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op2.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -229,9 +229,9 @@ $op2_get_zval_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_get_zval_ptr_ptr = array(
+const OP1_GET_ZVAL_PTR_PTR = [
     "ANY"      => "get_zval_ptr_ptr(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -240,9 +240,9 @@ $op1_get_zval_ptr_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_zval_ptr_ptr = array(
+const OP2_GET_ZVAL_PTR_PTR = [
     "ANY"      => "get_zval_ptr_ptr(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -251,9 +251,9 @@ $op2_get_zval_ptr_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_get_zval_ptr_deref = array(
+const OP1_GET_ZVAL_PTR_DEREF = [
     "ANY"      => "get_zval_ptr_deref(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var_deref(opline->op1.var EXECUTE_DATA_CC)",
@@ -262,9 +262,9 @@ $op1_get_zval_ptr_deref = array(
     "CV"       => "_get_zval_ptr_cv_deref_\\1(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "_get_zval_ptr_tmpvarcv(opline->op1_type, opline->op1, \\1 EXECUTE_DATA_CC)",
-);
+];
 
-$op2_get_zval_ptr_deref = array(
+const OP2_GET_ZVAL_PTR_DEREF = [
     "ANY"      => "get_zval_ptr_deref(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op2.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var_deref(opline->op2.var EXECUTE_DATA_CC)",
@@ -273,9 +273,9 @@ $op2_get_zval_ptr_deref = array(
     "CV"       => "_get_zval_ptr_cv_deref_\\1(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "_get_zval_ptr_tmpvarcv(opline->op2_type, opline->op2, \\1 EXECUTE_DATA_CC)",
-);
+];
 
-$op1_get_zval_ptr_undef = array(
+const OP1_GET_ZVAL_PTR_UNDEF = [
     "ANY"      => "get_zval_ptr_undef(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -284,9 +284,9 @@ $op1_get_zval_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op1.var)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "EX_VAR(opline->op1.var)",
-);
+];
 
-$op2_get_zval_ptr_undef = array(
+const OP2_GET_ZVAL_PTR_UNDEF = [
     "ANY"      => "get_zval_ptr_undef(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op2.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -295,9 +295,9 @@ $op2_get_zval_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op2.var)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "EX_VAR(opline->op2.var)",
-);
+];
 
-$op1_get_zval_ptr_ptr_undef = array(
+const OP1_GET_ZVAL_PTR_PTR_UNDEF = [
     "ANY"      => "get_zval_ptr_ptr_undef(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -306,9 +306,9 @@ $op1_get_zval_ptr_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op1.var)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_zval_ptr_ptr_undef = array(
+const OP2_GET_ZVAL_PTR_PTR_UNDEF = [
     "ANY"      => "get_zval_ptr_ptr_undef(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -317,9 +317,9 @@ $op2_get_zval_ptr_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op2.var)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_get_obj_zval_ptr = array(
+const OP1_GET_OBJ_ZVAL_PTR = [
     "ANY"      => "get_obj_zval_ptr(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -328,9 +328,9 @@ $op1_get_obj_zval_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_obj_zval_ptr = array(
+const OP2_GET_OBJ_ZVAL_PTR = [
     "ANY"      => "get_obj_zval_ptr(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op2.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -339,9 +339,9 @@ $op2_get_obj_zval_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_get_obj_zval_ptr_undef = array(
+const OP1_GET_OBJ_ZVAL_PTR_UNDEF = [
     "ANY"      => "get_obj_zval_ptr_undef(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -350,9 +350,9 @@ $op1_get_obj_zval_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op1.var)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "EX_VAR(opline->op1.var)",
-);
+];
 
-$op2_get_obj_zval_ptr_undef = array(
+const OP2_GET_OBJ_ZVAL_PTR_UNDEF = [
     "ANY"      => "get_obj_zval_ptr_undef(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op2.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -361,9 +361,9 @@ $op2_get_obj_zval_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op2.var)",
     "TMPVAR"   => "_get_zval_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "EX_VAR(opline->op2.var)",
-);
+];
 
-$op1_get_obj_zval_ptr_deref = array(
+const OP1_GET_OBJ_ZVAL_PTR_DEREF = [
     "ANY"      => "get_obj_zval_ptr_deref(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var_deref(opline->op1.var EXECUTE_DATA_CC)",
@@ -372,9 +372,9 @@ $op1_get_obj_zval_ptr_deref = array(
     "CV"       => "_get_zval_ptr_cv_deref_\\1(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_obj_zval_ptr_deref = array(
+const OP2_GET_OBJ_ZVAL_PTR_DEREF = [
     "ANY"      => "get_obj_zval_ptr_deref(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "_get_zval_ptr_tmp(opline->op2.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var_deref(opline->op2.var EXECUTE_DATA_CC)",
@@ -383,9 +383,9 @@ $op2_get_obj_zval_ptr_deref = array(
     "CV"       => "_get_zval_ptr_cv_deref_\\1(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_get_obj_zval_ptr_ptr = array(
+const OP1_GET_OBJ_ZVAL_PTR_PTR = [
     "ANY"      => "get_obj_zval_ptr_ptr(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -394,9 +394,9 @@ $op1_get_obj_zval_ptr_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_obj_zval_ptr_ptr = array(
+const OP2_GET_OBJ_ZVAL_PTR_PTR = [
     "ANY"      => "get_obj_zval_ptr_ptr(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -405,9 +405,9 @@ $op2_get_obj_zval_ptr_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1(opline->op2.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_get_obj_zval_ptr_ptr_undef = array(
+const OP1_GET_OBJ_ZVAL_PTR_PTR_UNDEF = [
     "ANY"      => "get_obj_zval_ptr_ptr(opline->op1_type, opline->op1, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op1.var EXECUTE_DATA_CC)",
@@ -416,9 +416,9 @@ $op1_get_obj_zval_ptr_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op1.var)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_get_obj_zval_ptr_ptr_undef = array(
+const OP2_GET_OBJ_ZVAL_PTR_PTR_UNDEF = [
     "ANY"      => "get_obj_zval_ptr_ptr(opline->op2_type, opline->op2, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var(opline->op2.var EXECUTE_DATA_CC)",
@@ -427,9 +427,9 @@ $op2_get_obj_zval_ptr_ptr_undef = array(
     "CV"       => "EX_VAR(opline->op2.var)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op1_free_op = array(
+const OP1_FREE_OP = [
     "ANY"      => "FREE_OP(opline->op1_type, opline->op1.var)",
     "TMP"      => "zval_ptr_dtor_nogc(EX_VAR(opline->op1.var))",
     "VAR"      => "zval_ptr_dtor_nogc(EX_VAR(opline->op1.var))",
@@ -438,9 +438,9 @@ $op1_free_op = array(
     "CV"       => "",
     "TMPVAR"   => "zval_ptr_dtor_nogc(EX_VAR(opline->op1.var))",
     "TMPVARCV" => "FREE_OP(opline->op1_type, opline->op1.var)",
-);
+];
 
-$op2_free_op = array(
+const OP2_FREE_OP = [
     "ANY"      => "FREE_OP(opline->op2_type, opline->op2.var)",
     "TMP"      => "zval_ptr_dtor_nogc(EX_VAR(opline->op2.var))",
     "VAR"      => "zval_ptr_dtor_nogc(EX_VAR(opline->op2.var))",
@@ -449,9 +449,9 @@ $op2_free_op = array(
     "CV"       => "",
     "TMPVAR"   => "zval_ptr_dtor_nogc(EX_VAR(opline->op2.var))",
     "TMPVARCV" => "FREE_OP(opline->op2_type, opline->op2.var)",
-);
+];
 
-$op1_free_op_if_var = array(
+const OP1_FREE_OP_IF_VAR = [
     "ANY"      => "if (opline->op1_type == IS_VAR) {zval_ptr_dtor_nogc(EX_VAR(opline->op1.var));}",
     "TMP"      => "",
     "VAR"      => "zval_ptr_dtor_nogc(EX_VAR(opline->op1.var))",
@@ -460,9 +460,9 @@ $op1_free_op_if_var = array(
     "CV"       => "",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op2_free_op_if_var = array(
+const OP2_FREE_OP_IF_VAR = [
     "ANY"      => "if (opline->op2_type == IS_VAR) {zval_ptr_dtor_nogc(EX_VAR(opline->op2.var));}",
     "TMP"      => "",
     "VAR"      => "zval_ptr_dtor_nogc(EX_VAR(opline->op2.var))",
@@ -471,9 +471,9 @@ $op2_free_op_if_var = array(
     "CV"       => "",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op_data_type = array(
+const OP_DATA_TYPE = [
     "ANY"      => "(opline+1)->op1_type",
     "TMP"      => "IS_TMP_VAR",
     "VAR"      => "IS_VAR",
@@ -482,9 +482,9 @@ $op_data_type = array(
     "CV"       => "IS_CV",
     "TMPVAR"   => "(IS_TMP_VAR|IS_VAR)",
     "TMPVARCV" => "(IS_TMP_VAR|IS_VAR|IS_CV)",
-);
+];
 
-$op_data_get_zval_ptr = array(
+const OP_DATA_GET_ZVAL_PTR = [
     "ANY"      => "get_op_data_zval_ptr_r((opline+1)->op1_type, (opline+1)->op1)",
     "TMP"      => "_get_zval_ptr_tmp((opline+1)->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var((opline+1)->op1.var EXECUTE_DATA_CC)",
@@ -493,9 +493,9 @@ $op_data_get_zval_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1((opline+1)->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "_get_zval_ptr_var((opline+1)->op1.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "???",
-);
+];
 
-$op_data_get_zval_ptr_undef = array(
+const OP_DATA_GET_ZVAL_PTR_UNDEF = [
     "ANY"      => "get_op_data_zval_ptr_undef((opline+1)->op1_type, (opline+1)->op1)",
     "TMP"      => "_get_zval_ptr_tmp((opline+1)->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var((opline+1)->op1.var EXECUTE_DATA_CC)",
@@ -504,9 +504,9 @@ $op_data_get_zval_ptr_undef = array(
     "CV"       => "EX_VAR((opline+1)->op1.var)",
     "TMPVAR"   => "_get_zval_ptr_var((opline+1)->op1.var EXECUTE_DATA_CC)",
     "TMPVARCV" => "EX_VAR((opline+1)->op1.var)",
-);
+];
 
-$op_data_get_zval_ptr_deref = array(
+const OP_DATA_GET_ZVAL_PTR_DEREF = [
     "ANY"      => "get_op_data_zval_ptr_deref_r((opline+1)->op1_type, (opline+1)->op1)",
     "TMP"      => "_get_zval_ptr_tmp((opline+1)->op1.var EXECUTE_DATA_CC)",
     "VAR"      => "_get_zval_ptr_var_deref((opline+1)->op1.var EXECUTE_DATA_CC)",
@@ -515,9 +515,9 @@ $op_data_get_zval_ptr_deref = array(
     "CV"       => "_get_zval_ptr_cv_deref_\\1((opline+1)->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op_data_get_zval_ptr_ptr = array(
+const OP_DATA_GET_ZVAL_PTR_PTR = [
     "ANY"      => "get_zval_ptr_ptr((opline+1)->op1_type, (opline+1)->op1, \\1)",
     "TMP"      => "zend_get_bad_ptr()",
     "VAR"      => "_get_zval_ptr_ptr_var((opline+1)->op1.var EXECUTE_DATA_CC)",
@@ -526,9 +526,9 @@ $op_data_get_zval_ptr_ptr = array(
     "CV"       => "_get_zval_ptr_cv_\\1((opline+1)->op1.var EXECUTE_DATA_CC)",
     "TMPVAR"   => "???",
     "TMPVARCV" => "???",
-);
+];
 
-$op_data_free_op = array(
+const OP_DATA_FREE_OP = [
     "ANY"      => "FREE_OP((opline+1)->op1_type, (opline+1)->op1.var)",
     "TMP"      => "zval_ptr_dtor_nogc(EX_VAR((opline+1)->op1.var))",
     "VAR"      => "zval_ptr_dtor_nogc(EX_VAR((opline+1)->op1.var))",
@@ -537,7 +537,7 @@ $op_data_free_op = array(
     "CV"       => "",
     "TMPVAR"   => "zval_ptr_dtor_nogc(EX_VAR((opline+1)->op1.var))",
     "TMPVARCV" => "???",
-);
+];
 
 $list    = array(); // list of opcode handlers and helpers in original order
 $opcodes = array(); // opcode handlers by code
@@ -580,7 +580,7 @@ function is_hot_helper($name) {
 
 // Returns name of specialized helper
 function helper_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
-    global $prefix, $helpers;
+    global $helpers;
 
     $extra = "";
 
@@ -622,11 +622,11 @@ function helper_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
     }
 
     $variant = $kind === ZEND_VM_KIND_TAILCALL ? '_TAILCALL' : '';
-    return $name . ($spec ? "_SPEC" : "") . $prefix[$op1] . $prefix[$op2] . $extra . $variant;
+    return $name . ($spec ? "_SPEC" : "") . PREFIX[$op1] . PREFIX[$op2] . $extra . $variant;
 }
 
 function opcode_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
-    global $prefix, $opnames, $opcodes;
+    global $opnames, $opcodes;
 
     $extra = "";
     $variant = $kind === ZEND_VM_KIND_TAILCALL ? '_TAILCALL' : '';
@@ -675,7 +675,7 @@ function opcode_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
         }
     }
 
-    return $name . ($spec ? "_SPEC" : "") . $prefix[$op1] . $prefix[$op2] . $extra . $variant;
+    return $name . ($spec ? "_SPEC" : "") . PREFIX[$op1] . PREFIX[$op2] . $extra . $variant;
 }
 
 // Formats condition, protecting it by parentheses when needed.
@@ -693,64 +693,48 @@ function format_condition($condition) {
 
 // Generates code for opcode handler or helper
 function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) {
-    global $op1_type, $op2_type, $op1_get_zval_ptr, $op2_get_zval_ptr,
-        $op1_get_zval_ptr_deref, $op2_get_zval_ptr_deref,
-        $op1_get_zval_ptr_undef, $op2_get_zval_ptr_undef,
-        $op1_get_zval_ptr_ptr, $op2_get_zval_ptr_ptr,
-        $op1_get_zval_ptr_ptr_undef, $op2_get_zval_ptr_ptr_undef,
-        $op1_get_obj_zval_ptr, $op2_get_obj_zval_ptr,
-        $op1_get_obj_zval_ptr_undef, $op2_get_obj_zval_ptr_undef,
-        $op1_get_obj_zval_ptr_deref, $op2_get_obj_zval_ptr_deref,
-        $op1_get_obj_zval_ptr_ptr, $op2_get_obj_zval_ptr_ptr,
-        $op1_get_obj_zval_ptr_ptr_undef, $op2_get_obj_zval_ptr_ptr_undef,
-        $op1_free_op, $op2_free_op, $op1_free_op_if_var, $op2_free_op_if_var,
-        $prefix,
-        $op_data_type, $op_data_get_zval_ptr, $op_data_get_zval_ptr_undef,
-        $op_data_get_zval_ptr_deref, $op_data_get_zval_ptr_ptr,
-        $op_data_free_op;
-
     // Specializing
     $specialized_replacements = array(
-        "/OP1_TYPE/" => $op1_type[$op1],
-        "/OP2_TYPE/" => $op2_type[$op2],
-        "/GET_OP1_ZVAL_PTR\(([^)]*)\)/" => $op1_get_zval_ptr[$op1],
-        "/GET_OP2_ZVAL_PTR\(([^)]*)\)/" => $op2_get_zval_ptr[$op2],
-        "/GET_OP1_ZVAL_PTR_DEREF\(([^)]*)\)/" => $op1_get_zval_ptr_deref[$op1],
-        "/GET_OP2_ZVAL_PTR_DEREF\(([^)]*)\)/" => $op2_get_zval_ptr_deref[$op2],
-        "/GET_OP1_ZVAL_PTR_UNDEF\(([^)]*)\)/" => $op1_get_zval_ptr_undef[$op1],
-        "/GET_OP2_ZVAL_PTR_UNDEF\(([^)]*)\)/" => $op2_get_zval_ptr_undef[$op2],
-        "/GET_OP1_ZVAL_PTR_PTR\(([^)]*)\)/" => $op1_get_zval_ptr_ptr[$op1],
-        "/GET_OP2_ZVAL_PTR_PTR\(([^)]*)\)/" => $op2_get_zval_ptr_ptr[$op2],
-        "/GET_OP1_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => $op1_get_zval_ptr_ptr_undef[$op1],
-        "/GET_OP2_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => $op2_get_zval_ptr_ptr_undef[$op2],
-        "/GET_OP1_OBJ_ZVAL_PTR\(([^)]*)\)/" => $op1_get_obj_zval_ptr[$op1],
-        "/GET_OP2_OBJ_ZVAL_PTR\(([^)]*)\)/" => $op2_get_obj_zval_ptr[$op2],
-        "/GET_OP1_OBJ_ZVAL_PTR_UNDEF\(([^)]*)\)/" => $op1_get_obj_zval_ptr_undef[$op1],
-        "/GET_OP2_OBJ_ZVAL_PTR_UNDEF\(([^)]*)\)/" => $op2_get_obj_zval_ptr_undef[$op2],
-        "/GET_OP1_OBJ_ZVAL_PTR_DEREF\(([^)]*)\)/" => $op1_get_obj_zval_ptr_deref[$op1],
-        "/GET_OP2_OBJ_ZVAL_PTR_DEREF\(([^)]*)\)/" => $op2_get_obj_zval_ptr_deref[$op2],
-        "/GET_OP1_OBJ_ZVAL_PTR_PTR\(([^)]*)\)/" => $op1_get_obj_zval_ptr_ptr[$op1],
-        "/GET_OP2_OBJ_ZVAL_PTR_PTR\(([^)]*)\)/" => $op2_get_obj_zval_ptr_ptr[$op2],
-        "/GET_OP1_OBJ_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => $op1_get_obj_zval_ptr_ptr_undef[$op1],
-        "/GET_OP2_OBJ_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => $op2_get_obj_zval_ptr_ptr_undef[$op2],
-        "/FREE_OP1\(\)/" => $op1_free_op[$op1],
-        "/FREE_OP2\(\)/" => $op2_free_op[$op2],
-        "/FREE_OP1_IF_VAR\(\)/" => $op1_free_op_if_var[$op1],
-        "/FREE_OP2_IF_VAR\(\)/" => $op2_free_op_if_var[$op2],
+        "/OP1_TYPE/" => OP1_TYPE[$op1],
+        "/OP2_TYPE/" => OP2_TYPE[$op2],
+        "/GET_OP1_ZVAL_PTR\(([^)]*)\)/" => OP1_GET_ZVAL_PTR[$op1],
+        "/GET_OP2_ZVAL_PTR\(([^)]*)\)/" => OP2_GET_ZVAL_PTR[$op2],
+        "/GET_OP1_ZVAL_PTR_DEREF\(([^)]*)\)/" => OP1_GET_ZVAL_PTR_DEREF[$op1],
+        "/GET_OP2_ZVAL_PTR_DEREF\(([^)]*)\)/" => OP2_GET_ZVAL_PTR_DEREF[$op2],
+        "/GET_OP1_ZVAL_PTR_UNDEF\(([^)]*)\)/" => OP1_GET_ZVAL_PTR_UNDEF[$op1],
+        "/GET_OP2_ZVAL_PTR_UNDEF\(([^)]*)\)/" => OP2_GET_ZVAL_PTR_UNDEF[$op2],
+        "/GET_OP1_ZVAL_PTR_PTR\(([^)]*)\)/" => OP1_GET_ZVAL_PTR_PTR[$op1],
+        "/GET_OP2_ZVAL_PTR_PTR\(([^)]*)\)/" => OP2_GET_ZVAL_PTR_PTR[$op2],
+        "/GET_OP1_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => OP1_GET_ZVAL_PTR_PTR_UNDEF[$op1],
+        "/GET_OP2_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => OP2_GET_ZVAL_PTR_PTR_UNDEF[$op2],
+        "/GET_OP1_OBJ_ZVAL_PTR\(([^)]*)\)/" => OP1_GET_OBJ_ZVAL_PTR[$op1],
+        "/GET_OP2_OBJ_ZVAL_PTR\(([^)]*)\)/" => OP2_GET_OBJ_ZVAL_PTR[$op2],
+        "/GET_OP1_OBJ_ZVAL_PTR_UNDEF\(([^)]*)\)/" => OP1_GET_OBJ_ZVAL_PTR_UNDEF[$op1],
+        "/GET_OP2_OBJ_ZVAL_PTR_UNDEF\(([^)]*)\)/" => OP2_GET_OBJ_ZVAL_PTR_UNDEF[$op2],
+        "/GET_OP1_OBJ_ZVAL_PTR_DEREF\(([^)]*)\)/" => OP1_GET_OBJ_ZVAL_PTR_DEREF[$op1],
+        "/GET_OP2_OBJ_ZVAL_PTR_DEREF\(([^)]*)\)/" => OP2_GET_OBJ_ZVAL_PTR_DEREF[$op2],
+        "/GET_OP1_OBJ_ZVAL_PTR_PTR\(([^)]*)\)/" => OP1_GET_OBJ_ZVAL_PTR_PTR[$op1],
+        "/GET_OP2_OBJ_ZVAL_PTR_PTR\(([^)]*)\)/" => OP2_GET_OBJ_ZVAL_PTR_PTR[$op2],
+        "/GET_OP1_OBJ_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => OP1_GET_OBJ_ZVAL_PTR_PTR_UNDEF[$op1],
+        "/GET_OP2_OBJ_ZVAL_PTR_PTR_UNDEF\(([^)]*)\)/" => OP2_GET_OBJ_ZVAL_PTR_PTR_UNDEF[$op2],
+        "/FREE_OP1\(\)/" => OP1_FREE_OP[$op1],
+        "/FREE_OP2\(\)/" => OP2_FREE_OP[$op2],
+        "/FREE_OP1_IF_VAR\(\)/" => OP1_FREE_OP_IF_VAR[$op1],
+        "/FREE_OP2_IF_VAR\(\)/" => OP2_FREE_OP_IF_VAR[$op2],
         "/\!ZEND_VM_SPEC/m" => ($op1!="ANY"||$op2!="ANY"||$extra_spec)?"0":"1",
         "/ZEND_VM_SPEC/m" => ($op1!="ANY"||$op2!="ANY"||$extra_spec)?"1":"0",
-        "/ZEND_VM_C_LABEL\(\s*([A-Za-z_]*)\s*\)/m" => "\\1".(($spec && $kind != ZEND_VM_KIND_CALL && $kind != ZEND_VM_KIND_TAILCALL)?("_SPEC".$prefix[$op1].$prefix[$op2].extra_spec_name($extra_spec)):""),
-        "/ZEND_VM_C_GOTO\(\s*([A-Za-z_]*)\s*\)/m" => "goto \\1".(($spec && $kind != ZEND_VM_KIND_CALL && $kind != ZEND_VM_KIND_TAILCALL)?("_SPEC".$prefix[$op1].$prefix[$op2].extra_spec_name($extra_spec)):""),
+        "/ZEND_VM_C_LABEL\(\s*([A-Za-z_]*)\s*\)/m" => "\\1".(($spec && $kind != ZEND_VM_KIND_CALL && $kind != ZEND_VM_KIND_TAILCALL)?("_SPEC".PREFIX[$op1].PREFIX[$op2].extra_spec_name($extra_spec)):""),
+        "/ZEND_VM_C_GOTO\(\s*([A-Za-z_]*)\s*\)/m" => "goto \\1".(($spec && $kind != ZEND_VM_KIND_CALL && $kind != ZEND_VM_KIND_TAILCALL)?("_SPEC".PREFIX[$op1].PREFIX[$op2].extra_spec_name($extra_spec)):""),
         "/^#(\s*)if\s+1\s*\\|\\|.*[^\\\\]$/m" => "#\\1if 1",
         "/^#(\s*)if\s+0\s*&&.*[^\\\\]$/m" => "#\\1if 0",
         "/^#(\s*)elif\s+1\s*\\|\\|.*[^\\\\]$/m" => "#\\1elif 1",
         "/^#(\s*)elif\s+0\s*&&.*[^\\\\]$/m" => "#\\1elif 0",
-        "/OP_DATA_TYPE/" => $op_data_type[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
-        "/GET_OP_DATA_ZVAL_PTR\(([^)]*)\)/" => $op_data_get_zval_ptr[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
-        "/GET_OP_DATA_ZVAL_PTR_UNDEF\(([^)]*)\)/" => $op_data_get_zval_ptr_undef[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
-        "/GET_OP_DATA_ZVAL_PTR_DEREF\(([^)]*)\)/" => $op_data_get_zval_ptr_deref[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
-        "/GET_OP_DATA_ZVAL_PTR_PTR\(([^)]*)\)/" => $op_data_get_zval_ptr_ptr[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
-        "/FREE_OP_DATA\(\)/" => $op_data_free_op[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
+        "/OP_DATA_TYPE/" => OP_DATA_TYPE[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
+        "/GET_OP_DATA_ZVAL_PTR\(([^)]*)\)/" => OP_DATA_GET_ZVAL_PTR[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
+        "/GET_OP_DATA_ZVAL_PTR_UNDEF\(([^)]*)\)/" => OP_DATA_GET_ZVAL_PTR_UNDEF[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
+        "/GET_OP_DATA_ZVAL_PTR_DEREF\(([^)]*)\)/" => OP_DATA_GET_ZVAL_PTR_DEREF[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
+        "/GET_OP_DATA_ZVAL_PTR_PTR\(([^)]*)\)/" => OP_DATA_GET_ZVAL_PTR_PTR[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
+        "/FREE_OP_DATA\(\)/" => OP_DATA_FREE_OP[isset($extra_spec['OP_DATA']) ? $extra_spec['OP_DATA'] : "ANY"],
         "/RETURN_VALUE_USED\(opline\)/" => isset($extra_spec['RETVAL']) ? $extra_spec['RETVAL'] : "RETURN_VALUE_USED(opline)",
         "/arg_num <= MAX_ARG_FLAG_NUM/" => isset($extra_spec['QUICK_ARG']) ? $extra_spec['QUICK_ARG'] : "arg_num <= MAX_ARG_FLAG_NUM",
         "/ZEND_VM_SMART_BRANCH\(\s*([^,)]*)\s*,\s*([^)]*)\s*\)/" => isset($extra_spec['SMART_BRANCH']) ?
@@ -803,7 +787,7 @@ function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) 
                     "/ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)/m",
                     "/ZEND_VM_DISPATCH_TO_HELPER\(\s*([A-Za-z_]*)\s*(,[^)]*)?\)/m",
                 ),
-                function($matches) use ($spec, $prefix, $op1, $op2, $extra_spec, $kind) {
+                function($matches) use ($spec, $op1, $op2, $extra_spec, $kind) {
                     if (strncasecmp($matches[0], "EXECUTE_DATA", strlen("EXECUTE_DATA")) == 0) {
                         return "execute_data";
                     } else if (strncasecmp($matches[0], "ZEND_VM_DISPATCH_TO_HANDLER", strlen("ZEND_VM_DISPATCH_TO_HANDLER")) == 0) {
@@ -840,7 +824,7 @@ function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) 
                     "/ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)/m",
                     "/ZEND_VM_DISPATCH_TO_HELPER\(\s*([A-Za-z_]*)\s*(,[^)]*)?\)/m",
                 ),
-                function($matches) use ($spec, $prefix, $op1, $op2, $extra_spec, $name, $kind) {
+                function($matches) use ($spec, $op1, $op2, $extra_spec, $name, $kind) {
                     if (strncasecmp($matches[0], "EXECUTE_DATA", strlen("EXECUTE_DATA")) == 0) {
                         return "execute_data";
                     } else if (strncasecmp($matches[0], "ZEND_VM_DISPATCH_TO_HANDLER", strlen("ZEND_VM_DISPATCH_TO_HANDLER")) == 0) {
@@ -878,7 +862,7 @@ function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) 
                     "/ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)/m",
                     "/ZEND_VM_DISPATCH_TO_HELPER\(\s*([A-Za-z_]*)\s*(,[^)]*)?\)/m",
                 ),
-                function($matches) use ($spec, $prefix, $op1, $op2, $extra_spec, $kind) {
+                function($matches) use ($spec, $op1, $op2, $extra_spec, $kind) {
                     if (strncasecmp($matches[0], "EXECUTE_DATA", strlen("EXECUTE_DATA")) == 0) {
                         return "execute_data";
                     } else if (strncasecmp($matches[0], "ZEND_VM_DISPATCH_TO_HANDLER", strlen("ZEND_VM_DISPATCH_TO_HANDLER")) == 0) {
@@ -902,7 +886,7 @@ function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) 
                     "/ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)/m",
                     "/ZEND_VM_DISPATCH_TO_HELPER\(\s*([A-Za-z_]*)\s*(,[^)]*)?\)/m",
                 ),
-                function($matches) use ($spec, $prefix, $op1, $op2, $extra_spec, $kind) {
+                function($matches) use ($spec, $op1, $op2, $extra_spec, $kind) {
                     if (strncasecmp($matches[0], "EXECUTE_DATA", strlen("EXECUTE_DATA")) == 0) {
                         return "execute_data";
                     } else if (strncasecmp($matches[0], "ZEND_VM_DISPATCH_TO_HANDLER", strlen("ZEND_VM_DISPATCH_TO_HANDLER")) == 0) {
@@ -928,8 +912,6 @@ function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) 
 }
 
 function skip_extra_spec_function($op1, $op2, $extra_spec) {
-    global $commutative_order;
-
     if (isset($extra_spec["NO_CONST_CONST"]) &&
         $op1 == "CONST" && $op2 == "CONST") {
         // Skip useless constant handlers
@@ -937,7 +919,7 @@ function skip_extra_spec_function($op1, $op2, $extra_spec) {
     }
 
     if (isset($extra_spec["COMMUTATIVE"]) &&
-        $commutative_order[$op1] < $commutative_order[$op2]) {
+        COMMUTATIVE_ORDER[$op1] < COMMUTATIVE_ORDER[$op2]) {
         // Skip duplicate commutative handlers
         return true;
     }
@@ -993,7 +975,7 @@ function is_inline_hybrid_handler($name, $hot, $op1, $op2, $extra_spec) {
 
 // Generates opcode handler
 function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, $opcode, $extra_spec = null, &$switch_labels = array()) {
-    global $definition_file, $prefix, $opnames, $gen_order;
+    global $definition_file, $opnames, $gen_order;
 
     static $used_observer_handlers = array();
 
@@ -1057,7 +1039,7 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
     // Generate opcode handler's entry point according to selected threading model
     $additional_func = false;
     $variant = $kind === ZEND_VM_KIND_TAILCALL ? '_TAILCALL' : '';
-    $spec_name = $name.($spec?"_SPEC":"").$prefix[$op1].$prefix[$op2].($spec?extra_spec_name($extra_spec):"").$variant;
+    $spec_name = $name.($spec?"_SPEC":"").PREFIX[$op1].PREFIX[$op2].($spec?extra_spec_name($extra_spec):"").$variant;
     switch ($kind) {
         case ZEND_VM_KIND_HYBRID:
             if (is_inline_hybrid_handler($name, $opcode["hot"], $op1, $op2, $extra_spec)) {
@@ -1139,7 +1121,7 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
 
 // Generates helper
 function gen_helper($f, $spec, $kind, $name, $op1, $op2, $param, $code, $lineno, $inline, $cold = false, $hot = false, $extra_spec = null, $signature_only = false) {
-    global $definition_file, $prefix;
+    global $definition_file;
 
     if ($kind == ZEND_VM_KIND_HYBRID && !$hot) {
         return;
@@ -1154,7 +1136,7 @@ function gen_helper($f, $spec, $kind, $name, $op1, $op2, $param, $code, $lineno,
     }
 
     $variant = $kind === ZEND_VM_KIND_TAILCALL ? '_TAILCALL' : '';
-    $spec_name = $name.($spec?"_SPEC":"").$prefix[$op1].$prefix[$op2].($spec?extra_spec_name($extra_spec):"").$variant;
+    $spec_name = $name.($spec?"_SPEC":"").PREFIX[$op1].PREFIX[$op2].($spec?extra_spec_name($extra_spec):"").$variant;
 
     // Generate helper's entry point according to selected threading model
     switch ($kind) {
@@ -1225,7 +1207,7 @@ function gen_null_label($f, $kind, $prolog) {
 
 // Generates array of opcode handlers (specialized or unspecialized)
 function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()) {
-    global $opcodes, $opnames, $op_types, $prefix, $op_types_ex;
+    global $opcodes, $opnames;
 
     $list = [];
     $next = 0;
@@ -1245,7 +1227,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
             $next = $num + 1;
             if (isset($dsc["op1"]) && !isset($dsc["op1"]["ANY"])) {
                 $count = 0;
-                foreach ($op_types_ex as $t) {
+                foreach (OP_TYPES_EX as $t) {
                     if (isset($dsc["op1"][$t])) {
                         $def_op1_type = $t;
                         $count++;
@@ -1259,7 +1241,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
             }
             if (isset($dsc["op2"]) && !isset($dsc["op2"]["ANY"])) {
                 $count = 0;
-                foreach ($op_types_ex as $t) {
+                foreach (OP_TYPES_EX as $t) {
                     if (isset($dsc["op2"][$t])) {
                         $def_op2_type = $t;
                         $count++;
@@ -1281,10 +1263,10 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                 unset($specs[$num]);
             }
 
-            $foreach_op1 = function($do) use ($dsc, $op_types) {
-                return function($_, $op2) use ($do, $dsc, $op_types) {
+            $foreach_op1 = function($do) use ($dsc) {
+                return function($_, $op2) use ($do, $dsc) {
                     // For each op1.op_type except ANY
-                    foreach ($op_types as $op1) {
+                    foreach (OP_TYPES as $op1) {
                         if ($op1 != "ANY") {
                             if (!isset($dsc["op1"][$op1])) {
                                 if ($op1 == "TMP" || $op1 == "VAR") {
@@ -1307,10 +1289,10 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     }
                 };
             };
-            $foreach_op2 = function($do) use ($dsc, $op_types) {
-                return function($op1, $_) use ($do, $dsc, $op_types) {
+            $foreach_op2 = function($do) use ($dsc) {
+                return function($op1, $_) use ($do, $dsc) {
                     // For each op2.op_type except ANY
-                    foreach ($op_types as $op2) {
+                    foreach (OP_TYPES as $op2) {
                         if ($op2 != "ANY") {
                             if (!isset($dsc["op2"][$op2])) {
                                 if ($op2 == "TMP" || $op2 == "VAR") {
@@ -1333,10 +1315,10 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     }
                 };
             };
-            $foreach_op_data = function($do) use ($dsc, $op_types) {
-                return function($op1, $op2, $extra_spec = array()) use ($do, $dsc, $op_types) {
+            $foreach_op_data = function($do) use ($dsc) {
+                return function($op1, $op2, $extra_spec = array()) use ($do, $dsc) {
                     // For each op_data.op_type except ANY
-                    foreach ($op_types as $op_data) {
+                    foreach (OP_TYPES as $op_data) {
                         if ($op_data != "ANY") {
                             if (!isset($dsc["spec"]["OP_DATA"][$op_data])) {
                                 if ($op_data == "TMP" || $op_data == "VAR") {
@@ -1367,9 +1349,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     }
                 };
             };
-            $generate = function ($op1, $op2, $extra_spec = array()) use ($f, $kind, $dsc, $prefix, $prolog, $num, $switch_labels, &$label, &$list) {
-                global $commutative_order;
-
+            $generate = function ($op1, $op2, $extra_spec = array()) use ($f, $kind, $dsc, $prolog, $num, $switch_labels, &$label, &$list) {
                 // Check if specialized handler is defined
                 /* TODO: figure out better way to signal "specialized and not defined" than an extra lookup */
                 if (isset($dsc["op1"][$op1]) &&
@@ -1411,7 +1391,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     }
 
                     // Emit pointer to specialized handler
-                    $spec_name = $dsc["op"]."_SPEC".$prefix[$op1].$prefix[$op2].extra_spec_name($extra_spec);
+                    $spec_name = $dsc["op"]."_SPEC".PREFIX[$op1].PREFIX[$op2].extra_spec_name($extra_spec);
                     switch ($kind) {
                         case ZEND_VM_KIND_CALL:
                             out($f,"$prolog{$spec_name}_HANDLER,\n");
@@ -1583,11 +1563,9 @@ function gen_interrupt_func($f, $kind, $spec) {
 }
 
 function extra_spec_name($extra_spec) {
-    global $prefix;
-
     $s = "";
     if (isset($extra_spec["OP_DATA"])) {
-        $s .= "_OP_DATA" . $prefix[$extra_spec["OP_DATA"]];
+        $s .= "_OP_DATA" . PREFIX[$extra_spec["OP_DATA"]];
     }
     if (isset($extra_spec["RETVAL"])) {
         $s .= "_RETVAL_".($extra_spec["RETVAL"] ? "USED" : "UNUSED");
@@ -1646,8 +1624,6 @@ function extra_spec_flags($extra_spec) {
 }
 
 function extra_spec_handler($dsc) {
-    global $op_types_ex;
-
     if (!isset($dsc["spec"])) {
         return array(array());
     }
@@ -1656,7 +1632,7 @@ function extra_spec_handler($dsc) {
     if (isset($specs["OP_DATA"])) {
         $op_data_specs = $specs["OP_DATA"];
         $specs["OP_DATA"] = array();
-        foreach ($op_types_ex as $op_data) {
+        foreach (OP_TYPES_EX as $op_data) {
             if (isset($dsc["spec"]["OP_DATA"][$op_data])) {
                 $specs["OP_DATA"][] = $op_data;
             }
@@ -1700,18 +1676,16 @@ function read_order_file($fn) {
 
 // Generates all opcode handlers and helpers (specialized or unspecialized)
 function gen_executor_code($f, $spec, $kind, $prolog, &$switch_labels = array()) {
-    global $list, $opcodes, $helpers, $op_types_ex, $gen_order;
+    global $list, $opcodes, $helpers, $gen_order;
 
     $delayed_helpers = fopen("php://memory", "w+");
 
     if ($spec) {
         // Produce specialized executor
-        $op1t = $op_types_ex;
         // for each op1.op_type
-        foreach ($op1t as $op1) {
-            $op2t = $op_types_ex;
+        foreach (OP_TYPES_EX as $op1) {
             // for each op2.op_type
-            foreach ($op2t as $op2) {
+            foreach (OP_TYPES_EX as $op2) {
                 // for each handlers in helpers in original order
                 foreach ($list as $lineno => $dsc) {
                     if (isset($dsc["handler"])) {
@@ -2385,13 +2359,11 @@ function gen_executor($f, $skl, $spec, $kind, $executor_name, $initializer_name)
 }
 
 function parse_operand_spec($def, $lineno, $str, &$flags) {
-    global $vm_op_decode;
-
     $flags = 0;
     $a = explode("|",$str);
     foreach ($a as $val) {
-        if (isset($vm_op_decode[$val])) {
-            $flags |= $vm_op_decode[$val];
+        if (isset(VM_OP_DECODE[$val])) {
+            $flags |= VM_OP_DECODE[$val];
         } else {
             die("ERROR ($def:$lineno): Wrong operand type '$str'\n");
         }
@@ -2406,13 +2378,11 @@ function parse_operand_spec($def, $lineno, $str, &$flags) {
 }
 
 function parse_ext_spec($def, $lineno, $str) {
-    global $vm_ext_decode;
-
     $flags = 0;
     $a = explode("|",$str);
     foreach ($a as $val) {
-        if (isset($vm_ext_decode[$val])) {
-            $flags |= $vm_ext_decode[$val];
+        if (isset(VM_EXT_DECODE[$val])) {
+            $flags |= VM_EXT_DECODE[$val];
         } else {
             die("ERROR ($def:$lineno): Wrong extended_value type '$str'\n");
         }
@@ -2471,7 +2441,7 @@ function parse_spec_rules($def, $lineno, $str) {
 }
 
 function gen_vm_opcodes_header(
-    array $opcodes, int $max_opcode, int $max_opcode_len, array $vm_op_flags
+    array $opcodes, int $max_opcode, int $max_opcode_len
 ): string {
     $str = HEADER_TEXT;
     $str .= "#ifndef ZEND_VM_OPCODES_H\n#define ZEND_VM_OPCODES_H\n\n";
@@ -2496,19 +2466,19 @@ static const char *const zend_vm_kind_name[] = {
 
 ENDNAMES;
     $str .= "#if 0\n";
-    if ($GLOBALS["vm_kind_name"][ZEND_VM_GEN_KIND] === "ZEND_VM_KIND_HYBRID") {
+    if (VM_KIND_NAME[ZEND_VM_GEN_KIND] === "ZEND_VM_KIND_HYBRID") {
         $str .= "/* HYBRID requires support for computed GOTO and global register variables*/\n";
         $str .= "#elif (defined(__GNUC__) && defined(HAVE_GCC_GLOBAL_REGS))\n";
         $str .= "# define ZEND_VM_KIND\t\tZEND_VM_KIND_HYBRID\n";
     }
-    if ($GLOBALS["vm_kind_name"][ZEND_VM_GEN_KIND] === "ZEND_VM_KIND_HYBRID" || $GLOBALS["vm_kind_name"][ZEND_VM_GEN_KIND] === "ZEND_VM_KIND_CALL") {
+    if (VM_KIND_NAME[ZEND_VM_GEN_KIND] === "ZEND_VM_KIND_HYBRID" || VM_KIND_NAME[ZEND_VM_GEN_KIND] === "ZEND_VM_KIND_CALL") {
         $str .= "#elif defined(HAVE_MUSTTAIL) && defined(HAVE_PRESERVE_NONE) && (defined(__x86_64__) || defined(__aarch64__))\n";
         $str .= "# define ZEND_VM_KIND\t\tZEND_VM_KIND_TAILCALL\n";
         $str .= "#else\n";
         $str .= "# define ZEND_VM_KIND\t\tZEND_VM_KIND_CALL\n";
     } else {
         $str .= "#else\n";
-        $str .= "#define ZEND_VM_KIND\t\t" . $GLOBALS["vm_kind_name"][ZEND_VM_GEN_KIND] . "\n";
+        $str .= "#define ZEND_VM_KIND\t\t" . VM_KIND_NAME[ZEND_VM_GEN_KIND] . "\n";
     }
     $str .= "#endif\n";
     $str .= "\n";
@@ -2542,7 +2512,7 @@ ENDNAMES;
     $str .= "# error\n";
     $str .= "#endif\n";
     $str .= "\n";
-    foreach ($vm_op_flags as $name => $val) {
+    foreach (VM_OPS_FLAGS as $name => $val) {
         $str .= sprintf("#define %-24s 0x%08x\n", $name, $val);
     }
     $str .= "#define ZEND_VM_OP1_FLAGS(flags) (flags & 0xff)\n";
@@ -2573,8 +2543,8 @@ ENDNAMES;
 
 function gen_vm($def, $skel) {
     global $definition_file, $skeleton_file, $executor_file,
-        $op_types, $list, $opcodes, $helpers, $params, $opnames,
-        $vm_op_flags, $used_extra_spec;
+        $list, $opcodes, $helpers, $params, $opnames,
+        $used_extra_spec;
 
     // Load definition file
     $in = @file($def);
@@ -2660,10 +2630,10 @@ function gen_vm($def, $skel) {
             if (isset($m[9])) {
                 $opcodes[$code]["spec"] = parse_spec_rules($def, $lineno, $m[9]);
                 if (isset($opcodes[$code]["spec"]["NO_CONST_CONST"])) {
-                    $opcodes[$code]["flags"] |= $vm_op_flags["ZEND_VM_NO_CONST_CONST"];
+                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_NO_CONST_CONST"];
                 }
                 if (isset($opcodes[$code]["spec"]["COMMUTATIVE"])) {
-                    $opcodes[$code]["flags"] |= $vm_op_flags["ZEND_VM_COMMUTATIVE"];
+                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_COMMUTATIVE"];
                 }
             }
             $opnames[$op] = $code;
@@ -2721,10 +2691,10 @@ function gen_vm($def, $skel) {
             if (isset($m[10])) {
                 $opcodes[$code]["spec"] = parse_spec_rules($def, $lineno, $m[10]);
                 if (isset($opcodes[$code]["spec"]["NO_CONST_CONST"])) {
-                    $opcodes[$code]["flags"] |= $vm_op_flags["ZEND_VM_NO_CONST_CONST"];
+                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_NO_CONST_CONST"];
                 }
                 if (isset($opcodes[$code]["spec"]["COMMUTATIVE"])) {
-                    $opcodes[$code]["flags"] |= $vm_op_flags["ZEND_VM_COMMUTATIVE"];
+                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_COMMUTATIVE"];
                 }
             }
             $opnames[$op] = $code;
@@ -2843,7 +2813,7 @@ function gen_vm($def, $skel) {
     }
 
     // Generate opcode #defines (zend_vm_opcodes.h)
-    $str = gen_vm_opcodes_header($opcodes, $max_opcode, $max_opcode_len, $vm_op_flags);
+    $str = gen_vm_opcodes_header($opcodes, $max_opcode, $max_opcode_len);
     write_file_if_changed(__DIR__ . "/zend_vm_opcodes.h", $str);
     echo "zend_vm_opcodes.h generated successfully.\n";
 
