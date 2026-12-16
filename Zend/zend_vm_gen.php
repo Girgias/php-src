@@ -1330,7 +1330,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                                         // Try to use unspecialized handler
                                         $op_data = "ANY";
                                     }
-                                } else if ($op_data == "CV" && isset($dsc["OP_DATA"]["TMPVARCV"])) {
+                                } else if ($op_data == "CV" && isset($dsc->spec["OP_DATA"]["TMPVARCV"])) {
                                     $op_data = "TMPVARCV";
                                 } else {
                                     // Try to use unspecialized handler
