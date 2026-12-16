@@ -578,91 +578,42 @@ function is_hot_helper($name) {
     return false;
 }
 
-// Returns name of specialized helper
-function helper_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
-    global $helpers;
-
-    $extra = "";
-
-    if (isset($helpers[$name])) {
-        // If we have no helper with specified specialized operands then
-        // using unspecialized helper
-        if (!isset($helpers[$name]["op1"][$op1])) {
-            if (($op1 == 'TMP' || $op1 == 'VAR') &&
-                isset($helpers[$name]["op1"]["TMPVAR"])) {
-                $op1 = "TMPVAR";
-            } else if (($op1 == 'TMP' || $op1 == 'VAR') &&
-                isset($helpers[$name]["op1"]["TMPVARCV"])) {
-                $op1 = "TMPVARCV";
-            } else if ($op1 == 'CV' &&
-                isset($helpers[$name]["op1"]["TMPVARCV"])) {
-                $op1 = "TMPVARCV";
-            } else if (isset($helpers[$name]["op1"]["ANY"])) {
-                $op1 = "ANY";
-            }
-        }
-        if (!isset($helpers[$name]["op2"][$op2])) {
-            if (($op2 == 'TMP' || $op2 == 'VAR') &&
-                isset($helpers[$name]["op2"]["TMPVAR"])) {
-                $op2 = "TMPVAR";
-            } else if (($op2 == 'TMP' || $op2 == 'VAR') &&
-                isset($helpers[$name]["op2"]["TMPVARCV"])) {
-                $op2 = "TMPVARCV";
-            } else if ($op2 == 'CV' &&
-                isset($helpers[$name]["op2"]["TMPVARCV"])) {
-                $op2 = "TMPVARCV";
-            } else if (isset($helpers[$name]["op2"]["ANY"])) {
-                $op2 = "ANY";
-            }
-        }
-        /* forward common specs (e.g. in ZEND_VM_DISPATCH_TO_HELPER) */
-        if (isset($extra_spec, $helpers[$name]["spec"])) {
-            $extra = extra_spec_name(array_intersect_key($extra_spec, $helpers[$name]["spec"]));
-        }
-    }
-
-    $variant = $kind === ZEND_VM_KIND_TAILCALL ? '_TAILCALL' : '';
-    return $name . ($spec ? "_SPEC" : "") . PREFIX[$op1] . PREFIX[$op2] . $extra . $variant;
-}
-
-function opcode_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
-    global $opnames, $opcodes;
-
+function vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, array|null $vm_handler)
+{
     $extra = "";
     $variant = $kind === ZEND_VM_KIND_TAILCALL ? '_TAILCALL' : '';
 
-    if (isset($opnames[$name])) {
-        $opcode = $opcodes[$opnames[$name]];
+    if ($vm_handler) {
         // If we have no helper with specified specialized operands then
         // using unspecialized helper
-        if (!isset($opcode["op1"][$op1])) {
+        if (!isset($vm_handler["op1"][$op1])) {
             if (($op1 == 'TMP' || $op1 == 'VAR') &&
-                isset($opcode["op1"]["TMPVAR"])) {
+                isset($vm_handler["op1"]["TMPVAR"])) {
                 $op1 = "TMPVAR";
             } else if (($op1 == 'TMP' || $op1 == 'VAR') &&
-                isset($opcode["op1"]["TMPVARCV"])) {
+                isset($vm_handler["op1"]["TMPVARCV"])) {
                 $op1 = "TMPVARCV";
             } else if ($op1 == 'CV' &&
-                isset($opcode["op1"]["TMPVARCV"])) {
+                isset($vm_handler["op1"]["TMPVARCV"])) {
                 $op1 = "TMPVARCV";
-            } else if (isset($opcode["op1"]["ANY"])) {
+            } else if (isset($vm_handler["op1"]["ANY"])) {
                 $op1 = "ANY";
             } else if ($spec) {
                 /* dispatch to invalid handler from unreachable code */
                 return "ZEND_NULL$variant";
             }
         }
-        if (!isset($opcode["op2"][$op2])) {
+        if (!isset($vm_handler["op2"][$op2])) {
             if (($op2 == 'TMP' || $op2 == 'VAR') &&
-                isset($opcode["op2"]["TMPVAR"])) {
+                isset($vm_handler["op2"]["TMPVAR"])) {
                 $op2 = "TMPVAR";
             } else if (($op2 == 'TMP' || $op2 == 'VAR') &&
-                isset($opcode["op2"]["TMPVARCV"])) {
+                isset($vm_handler["op2"]["TMPVARCV"])) {
                 $op2 = "TMPVARCV";
             } else if ($op2 == 'CV' &&
-                isset($opcode["op2"]["TMPVARCV"])) {
+                isset($vm_handler["op2"]["TMPVARCV"])) {
                 $op2 = "TMPVARCV";
-            } else if (isset($opcode["op2"]["ANY"])) {
+            } else if (isset($vm_handler["op2"]["ANY"])) {
                 $op2 = "ANY";
             } else if ($spec) {
                 /* dispatch to unknown handler in unreachable code */
@@ -670,12 +621,28 @@ function opcode_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
             }
         }
         /* forward common specs (e.g. in ZEND_VM_DISPATCH_TO_HANDLER) */
-        if (isset($extra_spec, $opcode["spec"])) {
-            $extra = extra_spec_name(array_intersect_key($extra_spec, $opcode["spec"]));
+        if (isset($extra_spec, $vm_handler["spec"])) {
+            $extra = extra_spec_name(array_intersect_key($extra_spec, $vm_handler["spec"]));
         }
     }
 
     return $name . ($spec ? "_SPEC" : "") . PREFIX[$op1] . PREFIX[$op2] . $extra . $variant;
+}
+
+// Returns name of specialized helper
+function helper_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
+    global $helpers;
+
+    $helper = $helpers[$name] ?? null;
+    return vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, $helper);
+
+}
+
+function opcode_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
+    global $opnames, $opcodes;
+
+    $opcode = $opcodes[$opnames[$name]] ?? null;
+    return vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, $opcode);
 }
 
 // Formats condition, protecting it by parentheses when needed.
