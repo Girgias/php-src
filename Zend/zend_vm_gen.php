@@ -567,10 +567,27 @@ final class Opcode {
     }
 }
 
+final class Helper {
+    public string $sourceCode = '';
+
+    public function __construct(
+        readonly string $name,
+        readonly array $op1,
+        readonly array $op2,
+        readonly string $paramsSourceCode,
+        readonly array $params,
+        readonly array $spec,
+        readonly bool $inline,
+        readonly bool $cold,
+        readonly bool $hot,
+    ) {}
+}
+
 $list    = array(); // list of opcode handlers and helpers in original order
 /** @var @type array<int, Opcode> $opcodes */
 $opcodes = []; // opcode handlers by code
-$helpers = array(); // opcode helpers by name
+/** @var @type array<string, Helper> $opcodes */
+$helpers = []; // opcode helpers by name
 $params  = array(); // parameters of helpers
 $opnames = array(); // opcode name to code mapping
 $line_nos = [];
@@ -600,11 +617,7 @@ function out_line($f) {
 function is_hot_helper($name) {
     global $helpers;
 
-    if (isset($helpers[$name]["hot"])) {
-        return $helpers[$name]["hot"];
-    }
-
-    return false;
+    return $helpers[$name]->hot;
 }
 
 function vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, array|null $vm_handler)
@@ -663,7 +676,7 @@ function helper_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
     global $helpers;
 
     $helper = $helpers[$name] ?? null;
-    return vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, $helper);
+    return vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, get_object_vars($helper));
 
 }
 
@@ -1119,8 +1132,14 @@ function gen_handler($f, $spec, $kind, Opcode $opcode, $op1, $op2, $lineno, $ext
 }
 
 // Generates helper
-function gen_helper($f, $spec, $kind, $name, $op1, $op2, $param, $code, $lineno, $inline, $cold = false, $hot = false, $extra_spec = null, $signature_only = false) {
+function gen_helper($f, $spec, $kind, Helper $helper, $op1, $op2, $lineno, $extra_spec = null, $signature_only = false) {
     global $definition_file;
+
+    $name = $helper->name;
+    $code = $helper->sourceCode;
+    $inline = $helper->inline;
+    $cold = $helper->cold;
+    $hot = $helper->hot;
 
     if ($kind == ZEND_VM_KIND_HYBRID && !$hot) {
         return;
@@ -1165,12 +1184,12 @@ function gen_helper($f, $spec, $kind, $name, $op1, $op2, $param, $code, $lineno,
                 $zend_fastcall = " ZEND_FASTCALL ";
             }
             $semi = $signature_only ? ';' : '';
-            if ($param == null) {
+            if ($helper->paramsSourceCode === '') {
               // Helper without parameters
                 out($f, "static$zend_attributes ZEND_OPCODE_HANDLER_RET$zend_cconv $spec_name(ZEND_OPCODE_HANDLER_ARGS)$semi\n");
             } else {
               // Helper with parameter
-                out($f, "static$zend_attributes ZEND_OPCODE_HANDLER_RET$zend_cconv_ex $spec_name(ZEND_OPCODE_HANDLER_ARGS_EX $param)$semi\n");
+                out($f, "static$zend_attributes ZEND_OPCODE_HANDLER_RET$zend_cconv_ex $spec_name(ZEND_OPCODE_HANDLER_ARGS_EX $helper->paramsSourceCode)$semi\n");
             }
             break;
         case ZEND_VM_KIND_SWITCH:
@@ -1252,8 +1271,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     $def_op2_type = "ANY";
                 }
             }
-            // TODO: Refactor extra_spec_handler() to accept Opcode?
-            $spec_extra = array_merge(...extra_spec_handler(get_object_vars($dsc)));
+            $spec_extra = array_merge(...extra_spec_handler($dsc));
             $flags = extra_spec_flags($spec_extra);
             if ($flags) {
                 $specs[$num] .= " | " . implode(" | ", $flags);
@@ -1623,17 +1641,17 @@ function extra_spec_flags($extra_spec) {
     return $s;
 }
 
-function extra_spec_handler($dsc) {
-    if (!isset($dsc["spec"]) || $dsc["spec"] === []) {
-        return array(array());
+function extra_spec_handler(Opcode|Helper $dsc) {
+    $specs = $dsc->spec;
+    if ($specs === []) {
+        return [[]];
     }
-    $specs = $dsc["spec"];
 
     if (isset($specs["OP_DATA"])) {
         $op_data_specs = $specs["OP_DATA"];
         $specs["OP_DATA"] = array();
         foreach (OP_TYPES_EX as $op_data) {
-            if (isset($dsc["spec"]["OP_DATA"][$op_data])) {
+            if (isset($dsc->spec["OP_DATA"][$op_data])) {
                 $specs["OP_DATA"][] = $op_data;
             }
         }
@@ -1690,8 +1708,7 @@ function gen_executor_code($f, $spec, $kind, $prolog, &$switch_labels = array())
                 foreach ($list as $lineno => $dsc) {
                     if (isset($dsc["handler"])) {
                         $num = $dsc["handler"];
-                        // TODO: Refactor extra_spec_handler() to accept Opcode?
-                        foreach (extra_spec_handler(get_object_vars($opcodes[$num])) as $extra_spec) {
+                        foreach (extra_spec_handler($opcodes[$num]) as $extra_spec) {
                             // Check if handler accepts such types of operands (op1 and op2)
                             if (isset($opcodes[$num]->op1[$op1]) &&
                                 isset($opcodes[$num]->op2[$op2])) {
@@ -1700,19 +1717,20 @@ function gen_executor_code($f, $spec, $kind, $prolog, &$switch_labels = array())
                             }
                         }
                     } else if (isset($dsc["helper"])) {
-                        $num = $dsc["helper"];
-                        foreach (extra_spec_handler($helpers[$num]) as $extra_spec) {
+                        $name = $dsc["helper"];
+                        $helper = $helpers[$name];
+                        foreach (extra_spec_handler($helper) as $extra_spec) {
                             // Check if handler accepts such types of operands (op1 and op2)
-                            if (isset($helpers[$num]["op1"][$op1]) &&
-                                isset($helpers[$num]["op2"][$op2])) {
+                            if (isset($helper->op1[$op1]) &&
+                                isset($helper->op2[$op2])) {
                               // Generate helper code
-                                if ($kind === ZEND_VM_KIND_TAILCALL && $helpers[$num]["param"] !== null) {
+                                if ($kind === ZEND_VM_KIND_TAILCALL && $helper->paramsSourceCode !== '' ) {
                                     $out = $delayed_helpers;
-                                    gen_helper($f, 1, $kind, $num, $op1, $op2, $helpers[$num]["param"], $helpers[$num]["code"], $lineno, $helpers[$num]["inline"], $helpers[$num]["cold"], $helpers[$num]["hot"], $extra_spec, signature_only: true);
+                                    gen_helper($f, 1, $kind, $helper, $op1, $op2, $lineno, $extra_spec, signature_only: true);
                                 } else {
                                     $out = $f;
                                 }
-                                gen_helper($out, 1, $kind, $num, $op1, $op2, $helpers[$num]["param"], $helpers[$num]["code"], $lineno, $helpers[$num]["inline"], $helpers[$num]["cold"], $helpers[$num]["hot"], $extra_spec);
+                                gen_helper($out, 1, $kind, $helper, $op1, $op2, $lineno, $extra_spec);
                             }
                         }
                     } else {
@@ -1735,14 +1753,15 @@ function gen_executor_code($f, $spec, $kind, $prolog, &$switch_labels = array())
                 }
             } else if (isset($dsc["helper"])) {
                 $num = $dsc["helper"];
+                $helper = $helpers[$num];
                 // Generate helper code
-                if ($kind === ZEND_VM_KIND_TAILCALL && $helpers[$num]["param"] !== null) {
+                if ($kind === ZEND_VM_KIND_TAILCALL && $helper->paramsSourceCode !== '') {
                     $out = $delayed_helpers;
-                    gen_helper($out, 0, $kind, $num, "ANY", "ANY", $helpers[$num]["param"], $helpers[$num]["code"], $lineno, $helpers[$num]["inline"], $helpers[$num]["cold"], $helpers[$num]["hot"], signature_only: true);
+                    gen_helper($out, 0, $kind, $helper, "ANY", "ANY", $lineno, signature_only: true);
                 } else {
                     $out = $f;
                 }
-                gen_helper($out, 0, $kind, $num, "ANY", "ANY", $helpers[$num]["param"], $helpers[$num]["code"], $lineno, $helpers[$num]["inline"], $helpers[$num]["cold"], $helpers[$num]["hot"]);
+                gen_helper($out, 0, $kind, $helper, "ANY", "ANY", $lineno);
             } else {
                 var_dump($dsc);
                 die("??? $kind:$num\n");
@@ -2718,11 +2737,12 @@ function gen_vm($def, $skel) {
             $helper = $m[2];
             $op1    = parse_operand_spec($def, $lineno, $m[3], $flags1);
             $op2    = parse_operand_spec($def, $lineno, $m[4], $flags2);
-            $param  = isset($m[6]) ? $m[6] : null;
+            $param  = isset($m[6]) ? $m[6] : '';
             if (isset($helpers[$helper])) {
                 die("ERROR ($def:$lineno): Helper with name '$helper' is already defined.\n");
             }
 
+            $local_params = [];
             // Store parameters
             if ((ZEND_VM_GEN_KIND == ZEND_VM_KIND_GOTO
              || ZEND_VM_GEN_KIND == ZEND_VM_KIND_SWITCH
@@ -2731,16 +2751,18 @@ function gen_vm($def, $skel) {
                 foreach (explode(",", $param ) as $p) {
                     $p = trim($p);
                     if ($p !== "") {
+                        $local_params[] = $p;
                         $params[$p] = 1;
                     }
                 }
             }
 
-            $helpers[$helper] = array("op1"=>$op1,"op2"=>$op2,"param"=>$param,"code"=>"","inline"=>$inline,"cold"=>$cold,"hot"=>$hot);
-
+            $spec = [];
             if (!empty($m[5])) {
-                $helpers[$helper]["spec"] = parse_spec_rules($def, $lineno, $m[5]);
+                $spec = parse_spec_rules($def, $lineno, $m[5]);
             }
+
+            $helpers[$helper] = new Helper($helper, $op1, $op2, $param, $local_params, $spec, $inline, $cold, $hot);
 
             $handler = null;
             $list[$lineno] = array("helper"=>$helper);
@@ -2774,7 +2796,7 @@ function gen_vm($def, $skel) {
             $opcodes[$handler]->sourceCode .= $line;
         } else if ($helper !== null) {
           // Add line of code to current helper
-            $helpers[$helper]["code"] .= $line;
+            $helpers[$helper]->sourceCode .= $line;
         }
     }
 
