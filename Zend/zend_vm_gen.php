@@ -539,8 +539,37 @@ const OP_DATA_FREE_OP = [
     "TMPVARCV" => "???",
 ];
 
+final class Opcode {
+    readonly int $flags;
+    public bool $use = false;
+    public string $sourceCode = '';
+    public string $spec_code = '';
+    public string $alias = '';
+    public array $type_spec = [];
+
+    public function __construct(
+        readonly int $code,
+        readonly string $name,
+        readonly array $op1,
+        readonly array $op2,
+        int $flags,
+        readonly array $spec,
+        readonly string $hot = '',
+        readonly bool $is_type_spec = false,
+    ) {
+        if (isset($spec["NO_CONST_CONST"])) {
+            $flags |= VM_OPS_FLAGS["ZEND_VM_NO_CONST_CONST"];
+        }
+        if (isset($spec["COMMUTATIVE"])) {
+            $flags |= VM_OPS_FLAGS["ZEND_VM_COMMUTATIVE"];
+        }
+        $this->flags = $flags;
+    }
+}
+
 $list    = array(); // list of opcode handlers and helpers in original order
-$opcodes = array(); // opcode handlers by code
+/** @var @type array<int, Opcode> $opcodes */
+$opcodes = []; // opcode handlers by code
 $helpers = array(); // opcode helpers by name
 $params  = array(); // parameters of helpers
 $opnames = array(); // opcode name to code mapping
@@ -642,7 +671,7 @@ function opcode_name($name, $spec, $op1, $op2, $extra_spec, $kind) {
     global $opnames, $opcodes;
 
     $opcode = $opcodes[$opnames[$name]] ?? null;
-    return vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, $opcode);
+    return vm_specializer_name($name, $spec, $op1, $op2, $extra_spec, $kind, get_object_vars($opcode));
 }
 
 // Formats condition, protecting it by parentheses when needed.
@@ -801,9 +830,9 @@ function gen_code($f, $spec, $kind, $code, $op1, $op2, $name, $extra_spec=null) 
                         $opcode = $opcodes[$opnames[$handler]];
                         $inline =
                             ZEND_VM_GEN_KIND == ZEND_VM_KIND_HYBRID &&
-                            isset($opcode["use"]) &&
-                            is_hot_handler($opcode["hot"], $op1, $op2, $extra_spec) &&
-                            is_hot_handler($opcodes[$opnames[$name]]["hot"], $op1, $op2, $extra_spec) ?
+                            $opcode->use &&
+                            is_hot_handler($opcode->hot, $op1, $op2, $extra_spec) &&
+                            is_hot_handler($opcodes[$opnames[$name]]->hot, $op1, $op2, $extra_spec) ?
                             "_INLINE" : "";
                         return "ZEND_VM_TAIL_CALL(" . opcode_name($handler, $spec, $op1, $op2, $extra_spec, $kind) . $inline . "_HANDLER(ZEND_OPCODE_HANDLER_ARGS_PASSTHRU))";
                     } else {
@@ -941,12 +970,15 @@ function is_inline_hybrid_handler($name, $hot, $op1, $op2, $extra_spec) {
 }
 
 // Generates opcode handler
-function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, $opcode, $extra_spec = null, &$switch_labels = array()) {
+function gen_handler($f, $spec, $kind, Opcode $opcode, $op1, $op2, $lineno, $extra_spec = null, &$switch_labels = array()) {
     global $definition_file, $opnames, $gen_order;
 
     static $used_observer_handlers = array();
+    $name = $opcode->name;
+    $use = $opcode->use;
+    $code = $opcode->sourceCode;
 
-    if (isset($opcode['alias']) && ($spec || $kind != ZEND_VM_KIND_SWITCH)) {
+    if ($opcode->alias !== '' && ($spec || $kind != ZEND_VM_KIND_SWITCH)) {
         return;
     }
 
@@ -956,8 +988,8 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
 
     /* Skip SMART_BRANCH specialization for "cold" CONST_CONST instructions */
     if (isset($extra_spec["SMART_BRANCH"])) {
-        if ($opcode["hot"] === 'HOT_NOCONSTCONST_'
-         || $opcode["hot"] === 'COLD_CONSTCONST_') {
+        if ($opcode->hot === 'HOT_NOCONSTCONST_'
+         || $opcode->hot === 'COLD_CONSTCONST_') {
             if (($op1 === 'CONST') && ($op2 === 'CONST')) {
                 if ($extra_spec["SMART_BRANCH"] == 0) {
                     unset($extra_spec["SMART_BRANCH"]);
@@ -989,8 +1021,8 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
             }
         }
         if ($op1 != "ANY" || $op2 != "ANY") {
-            if (!isset($used_observer_handlers[$kind][$opcode["op"]])) {
-                $used_observer_handlers[$kind][$opcode["op"]] = true;
+            if (!isset($used_observer_handlers[$kind][$opcode->name])) {
+                $used_observer_handlers[$kind][$opcode->name] = true;
                 $op1 = "ANY";
                 $op2 = "ANY";
             } else {
@@ -1009,7 +1041,7 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
     $spec_name = $name.($spec?"_SPEC":"").PREFIX[$op1].PREFIX[$op2].($spec?extra_spec_name($extra_spec):"").$variant;
     switch ($kind) {
         case ZEND_VM_KIND_HYBRID:
-            if (is_inline_hybrid_handler($name, $opcode["hot"], $op1, $op2, $extra_spec)) {
+            if (is_inline_hybrid_handler($name, $opcode->hot, $op1, $op2, $extra_spec)) {
                 $out = fopen('php://memory', 'w+');
                 gen_code($out, $spec, $kind, $code, $op1, $op2, $name, $extra_spec);
                 rewind($out);
@@ -1021,8 +1053,8 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
                 fclose($out);
             } else {
                 $inline =
-                    isset($opcode["use"]) &&
-                    is_hot_handler($opcode["hot"], $op1, $op2, $extra_spec) ?
+                    $opcode->use &&
+                    is_hot_handler($opcode->hot, $op1, $op2, $extra_spec) ?
                     "_INLINE" : "";
                 $code =
                       "\t\t\tHYBRID_CASE({$spec_name}):\n"
@@ -1040,14 +1072,14 @@ function gen_handler($f, $spec, $kind, $name, $op1, $op2, $use, $code, $lineno, 
         case ZEND_VM_KIND_CALL:
         case ZEND_VM_KIND_TAILCALL:
             $cconv = $kind === ZEND_VM_KIND_TAILCALL ? 'ZEND_OPCODE_HANDLER_CCONV' : 'ZEND_OPCODE_HANDLER_FUNC_CCONV';
-            if ($opcode["hot"] && ZEND_VM_GEN_KIND == ZEND_VM_KIND_HYBRID && is_hot_handler($opcode["hot"], $op1, $op2, $extra_spec)) {
-                if (isset($opcode["use"])) {
+            if ($opcode->hot && ZEND_VM_GEN_KIND == ZEND_VM_KIND_HYBRID && is_hot_handler($opcode->hot, $op1, $op2, $extra_spec)) {
+                if ($opcode->use) {
                     out($f,"static zend_always_inline ZEND_OPCODE_HANDLER_RET {$cconv} {$spec_name}_INLINE_HANDLER(ZEND_OPCODE_HANDLER_ARGS)\n");
                     $additional_func = true;
                 } else {
                     out($f,"static ZEND_VM_HOT ZEND_OPCODE_HANDLER_RET {$cconv} {$spec_name}_HANDLER(ZEND_OPCODE_HANDLER_ARGS)\n");
                 }
-            } else if ($opcode["hot"] && is_cold_handler($opcode["hot"], $op1, $op2, $extra_spec)) {
+            } else if ($opcode->hot && is_cold_handler($opcode->hot, $op1, $op2, $extra_spec)) {
                 out($f,"static ZEND_VM_COLD ZEND_OPCODE_HANDLER_RET {$cconv} {$spec_name}_HANDLER(ZEND_OPCODE_HANDLER_ARGS)\n");
             } else {
                 out($f,"static ZEND_OPCODE_HANDLER_RET {$cconv} {$spec_name}_HANDLER(ZEND_OPCODE_HANDLER_ARGS)\n");
@@ -1184,18 +1216,18 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
 
       // For each opcode in opcode number order
         foreach ($opcodes as $num => $dsc) {
-            if (isset($dsc['alias'])) {
-                $specs[$num] = $specs[$opnames[$dsc['alias']]];
+            if ($dsc->alias !== '') {
+                $specs[$num] = $specs[$opnames[$dsc->alias]];
                 continue;
             }
             $specs[$num] = "$label";
             $spec_op1 = $spec_op2 = $spec_extra = false;
             $def_op1_type = $def_op2_type = "ANY";
             $next = $num + 1;
-            if (isset($dsc["op1"]) && !isset($dsc["op1"]["ANY"])) {
+            if ($dsc->op1 !== [] && !isset($dsc->op1["ANY"])) {
                 $count = 0;
                 foreach (OP_TYPES_EX as $t) {
-                    if (isset($dsc["op1"][$t])) {
+                    if (isset($dsc->op1[$t])) {
                         $def_op1_type = $t;
                         $count++;
                     }
@@ -1206,10 +1238,10 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     $def_op1_type = "ANY";
                 }
             }
-            if (isset($dsc["op2"]) && !isset($dsc["op2"]["ANY"])) {
+            if ($dsc->op2 !== [] && !isset($dsc->op2["ANY"])) {
                 $count = 0;
                 foreach (OP_TYPES_EX as $t) {
-                    if (isset($dsc["op2"][$t])) {
+                    if (isset($dsc->op2[$t])) {
                         $def_op2_type = $t;
                         $count++;
                     }
@@ -1220,13 +1252,14 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     $def_op2_type = "ANY";
                 }
             }
-            $spec_extra = array_merge(...extra_spec_handler($dsc));
+            // TODO: Refactor extra_spec_handler() to accept Opcode?
+            $spec_extra = array_merge(...extra_spec_handler(get_object_vars($dsc)));
             $flags = extra_spec_flags($spec_extra);
             if ($flags) {
                 $specs[$num] .= " | " . implode(" | ", $flags);
             }
             if ($num >= 256) {
-                $opcodes[$num]['spec_code'] = $specs[$num];
+                $opcodes[$num]->spec_code = $specs[$num];
                 unset($specs[$num]);
             }
 
@@ -1235,16 +1268,16 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     // For each op1.op_type except ANY
                     foreach (OP_TYPES as $op1) {
                         if ($op1 != "ANY") {
-                            if (!isset($dsc["op1"][$op1])) {
+                            if (!isset($dsc->op1[$op1])) {
                                 if ($op1 == "TMP" || $op1 == "VAR") {
-                                    if (isset($dsc["op1"]["TMPVAR"])) {
+                                    if (isset($dsc->op1["TMPVAR"])) {
                                         $op1 = "TMPVAR";
-                                    } else if (isset($dsc["op1"]["TMPVARCV"])) {
+                                    } else if (isset($dsc->op1["TMPVARCV"])) {
                                         $op1 = "TMPVARCV";
                                     } else {
                                         $op1 = "ANY";
                                     }
-                                } else if ($op1 == "CV" && isset($dsc["op1"]["TMPVARCV"])) {
+                                } else if ($op1 == "CV" && isset($dsc->op1["TMPVARCV"])) {
                                     $op1 = "TMPVARCV";
                                 } else {
                                     // Try to use unspecialized handler
@@ -1261,16 +1294,16 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     // For each op2.op_type except ANY
                     foreach (OP_TYPES as $op2) {
                         if ($op2 != "ANY") {
-                            if (!isset($dsc["op2"][$op2])) {
+                            if (!isset($dsc->op2[$op2])) {
                                 if ($op2 == "TMP" || $op2 == "VAR") {
-                                    if (isset($dsc["op2"]["TMPVAR"])) {
+                                    if (isset($dsc->op2["TMPVAR"])) {
                                         $op2 = "TMPVAR";
-                                    } else if (isset($dsc["op2"]["TMPVARCV"])) {
+                                    } else if (isset($dsc->op2["TMPVARCV"])) {
                                         $op2 = "TMPVARCV";
                                     } else {
                                         $op2 = "ANY";
                                     }
-                                } else if ($op2 == "CV" && isset($dsc["op2"]["TMPVARCV"])) {
+                                } else if ($op2 == "CV" && isset($dsc->op2["TMPVARCV"])) {
                                     $op2 = "TMPVARCV";
                                 } else {
                                     // Try to use unspecialized handler
@@ -1287,11 +1320,11 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     // For each op_data.op_type except ANY
                     foreach (OP_TYPES as $op_data) {
                         if ($op_data != "ANY") {
-                            if (!isset($dsc["spec"]["OP_DATA"][$op_data])) {
+                            if (!isset($dsc->spec["OP_DATA"][$op_data])) {
                                 if ($op_data == "TMP" || $op_data == "VAR") {
-                                    if (isset($dsc["spec"]["OP_DATA"]["TMPVAR"])) {
+                                    if (isset($dsc->spec["OP_DATA"]["TMPVAR"])) {
                                         $op_data = "TMPVAR";
-                                    } else if (isset($dsc["spec"]["OP_DATA"]["TMPVARCV"])) {
+                                    } else if (isset($dsc->spec["OP_DATA"]["TMPVARCV"])) {
                                         $op_data = "TMPVARCV";
                                     } else {
                                         // Try to use unspecialized handler
@@ -1311,7 +1344,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
             };
             $foreach_extra_spec = function($do, $spec) use ($dsc) {
                 return function($op1, $op2, $extra_spec = array()) use ($do, $spec, $dsc) {
-                    foreach ($dsc["spec"][$spec] as $val) {
+                    foreach ($dsc->spec[$spec] as $val) {
                         $do($op1, $op2, array($spec => $val) + $extra_spec);
                     }
                 };
@@ -1319,9 +1352,9 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
             $generate = function ($op1, $op2, $extra_spec = array()) use ($f, $kind, $dsc, $prolog, $num, $switch_labels, &$label, &$list) {
                 // Check if specialized handler is defined
                 /* TODO: figure out better way to signal "specialized and not defined" than an extra lookup */
-                if (isset($dsc["op1"][$op1]) &&
-                    isset($dsc["op2"][$op2]) &&
-                    (!isset($extra_spec["OP_DATA"]) || isset($dsc["spec"]["OP_DATA"][$extra_spec["OP_DATA"]]))) {
+                if (isset($dsc->op1[$op1]) &&
+                    isset($dsc->op2[$op2]) &&
+                    (!isset($extra_spec["OP_DATA"]) || isset($dsc->spec["OP_DATA"][$extra_spec["OP_DATA"]]))) {
                     if (skip_extra_spec_function($op1, $op2, $extra_spec)) {
                         gen_null_label($f, $kind, $prolog);
                         $list[$label] = null;
@@ -1331,8 +1364,8 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
 
                     /* Skip SMART_BRANCH specialization for "cold" CONST_CONST instructions */
                     if (isset($extra_spec["SMART_BRANCH"])) {
-                        if ($dsc["hot"] === 'HOT_NOCONSTCONST_'
-                         || $dsc["hot"] === 'COLD_CONSTCONST_') {
+                        if ($dsc->hot === 'HOT_NOCONSTCONST_'
+                         || $dsc->hot === 'COLD_CONSTCONST_') {
                             if (($op1 === 'CONST') && ($op2 === 'CONST')) {
                                 unset($extra_spec["SMART_BRANCH"]);
                             }
@@ -1358,7 +1391,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     }
 
                     // Emit pointer to specialized handler
-                    $spec_name = $dsc["op"]."_SPEC".PREFIX[$op1].PREFIX[$op2].extra_spec_name($extra_spec);
+                    $spec_name = $dsc->name."_SPEC".PREFIX[$op1].PREFIX[$op2].extra_spec_name($extra_spec);
                     switch ($kind) {
                         case ZEND_VM_KIND_CALL:
                             out($f,"$prolog{$spec_name}_HANDLER,\n");
@@ -1418,33 +1451,33 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
             }
             $next = $num+1;
 
-            if (isset($dsc['alias']) && $kind != ZEND_VM_KIND_SWITCH) {
+            if ($dsc->alias !== '' && $kind != ZEND_VM_KIND_SWITCH) {
                 // Emit pointer to unspecialized handler
                 switch ($kind) {
                 case ZEND_VM_KIND_CALL:
                 case ZEND_VM_KIND_TAILCALL:
-                    out($f,$prolog.$dsc['alias']."_HANDLER,\n");
+                    out($f,$prolog.$dsc->alias."_HANDLER,\n");
                     break;
                 case ZEND_VM_KIND_GOTO:
-                    out($f,$prolog."(void*)&&".$dsc['alias']."_LABEL,\n");
+                    out($f,$prolog."(void*)&&".$dsc->alias."_LABEL,\n");
                     break;
                 }
-                $list[] = $dsc["op"];
-            } else if ($dsc["code"]) { //ugly trick for ZEND_VM_DEFINE_OP
+                $list[] = $dsc->name;
+            } else if ($dsc->sourceCode !== '') { //ugly trick for ZEND_VM_DEFINE_OP
                 // Emit pointer to unspecialized handler
                 switch ($kind) {
                 case ZEND_VM_KIND_CALL:
                 case ZEND_VM_KIND_TAILCALL:
-                    out($f,$prolog.$dsc["op"]."_HANDLER,\n");
+                    out($f,$prolog.$dsc->name."_HANDLER,\n");
                     break;
                 case ZEND_VM_KIND_SWITCH:
                     out($f,$prolog.((string)$num).",\n");
                     break;
                 case ZEND_VM_KIND_GOTO:
-                    out($f,$prolog."(void*)&&".$dsc["op"]."_LABEL,\n");
+                    out($f,$prolog."(void*)&&".$dsc->name."_LABEL,\n");
                     break;
                 }
-                $list[] = $dsc["op"];
+                $list[] = $dsc->name;
             } else {
                 gen_null_label($f, $kind, $prolog);
                 $list[] = null;
@@ -1591,7 +1624,7 @@ function extra_spec_flags($extra_spec) {
 }
 
 function extra_spec_handler($dsc) {
-    if (!isset($dsc["spec"])) {
+    if (!isset($dsc["spec"]) || $dsc["spec"] === []) {
         return array(array());
     }
     $specs = $dsc["spec"];
@@ -1657,12 +1690,13 @@ function gen_executor_code($f, $spec, $kind, $prolog, &$switch_labels = array())
                 foreach ($list as $lineno => $dsc) {
                     if (isset($dsc["handler"])) {
                         $num = $dsc["handler"];
-                        foreach (extra_spec_handler($opcodes[$num]) as $extra_spec) {
+                        // TODO: Refactor extra_spec_handler() to accept Opcode?
+                        foreach (extra_spec_handler(get_object_vars($opcodes[$num])) as $extra_spec) {
                             // Check if handler accepts such types of operands (op1 and op2)
-                            if (isset($opcodes[$num]["op1"][$op1]) &&
-                                isset($opcodes[$num]["op2"][$op2])) {
+                            if (isset($opcodes[$num]->op1[$op1]) &&
+                                isset($opcodes[$num]->op2[$op2])) {
                               // Generate handler code
-                                gen_handler($f, 1, $kind, $opcodes[$num]["op"], $op1, $op2, isset($opcodes[$num]["use"]), $opcodes[$num]["code"], $lineno, $opcodes[$num], $extra_spec, $switch_labels);
+                                gen_handler($f, 1, $kind, $opcodes[$num], $op1, $op2, $lineno, $extra_spec, $switch_labels);
                             }
                         }
                     } else if (isset($dsc["helper"])) {
@@ -1697,7 +1731,7 @@ function gen_executor_code($f, $spec, $kind, $prolog, &$switch_labels = array())
                 $num = $dsc["handler"];
                 // Generate handler code
                 if ($num < 256) {
-                    gen_handler($f, 0, $kind, $opcodes[$num]["op"], "ANY", "ANY", isset($opcodes[$num]["use"]), $opcodes[$num]["code"], $lineno, $opcodes[$num]);
+                    gen_handler($f, 0, $kind, $opcodes[$num], "ANY", "ANY", $lineno);
                 }
             } else if (isset($dsc["helper"])) {
                 $num = $dsc["helper"];
@@ -2494,7 +2528,7 @@ ENDNAMES;
     $code_len = strlen((string) $max_opcode);
     foreach ($opcodes as $code => $dsc) {
         $code = str_pad((string)$code, $code_len, " ", STR_PAD_LEFT);
-        $op = str_pad($dsc["op"], $max_opcode_len);
+        $op = str_pad($dsc->name, $max_opcode_len);
         if ($code <= $max_opcode) {
             $str .= "#define $op $code\n";
         }
@@ -2593,16 +2627,11 @@ function gen_vm($def, $skel) {
             if (isset($opnames[$op])) {
                 die("ERROR ($def:$lineno): Opcode with name '$op' is already defined.\n");
             }
-            $opcodes[$code] = array("op"=>$op,"op1"=>$op1,"op2"=>$op2,"code"=>"","flags"=>$flags,"hot"=>$hot);
+            $spec = [];
             if (isset($m[9])) {
-                $opcodes[$code]["spec"] = parse_spec_rules($def, $lineno, $m[9]);
-                if (isset($opcodes[$code]["spec"]["NO_CONST_CONST"])) {
-                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_NO_CONST_CONST"];
-                }
-                if (isset($opcodes[$code]["spec"]["COMMUTATIVE"])) {
-                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_COMMUTATIVE"];
-                }
+                $spec = parse_spec_rules($def, $lineno, $m[9]);
             }
+            $opcodes[$code] = new Opcode($code, $op, $op1, $op2, $flags, $spec, hot: $hot);
             $opnames[$op] = $code;
             $handler = $code;
             $helper = null;
@@ -2640,7 +2669,7 @@ function gen_vm($def, $skel) {
                 }
                 $orig_code = $opnames[$orig_op];
                 $condition = $m[3];
-                $opcodes[$orig_code]['type_spec'][$code] = $condition;
+                $opcodes[$orig_code]->type_spec[$code] = $condition;
             }
             $op = $m[4];
             $op1 = parse_operand_spec($def, $lineno, $m[5], $flags1);
@@ -2654,16 +2683,12 @@ function gen_vm($def, $skel) {
                 die("ERROR ($def:$lineno): Opcode with name '$code' is already defined.\n");
             }
             $used_extra_spec["TYPE"] = 1;
-            $opcodes[$code] = array("op"=>$op,"op1"=>$op1,"op2"=>$op2,"code"=>"","flags"=>$flags,"hot"=>$hot,"is_type_spec"=>true);
+
+            $spec = [];
             if (isset($m[10])) {
-                $opcodes[$code]["spec"] = parse_spec_rules($def, $lineno, $m[10]);
-                if (isset($opcodes[$code]["spec"]["NO_CONST_CONST"])) {
-                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_NO_CONST_CONST"];
-                }
-                if (isset($opcodes[$code]["spec"]["COMMUTATIVE"])) {
-                    $opcodes[$code]["flags"] |= VM_OPS_FLAGS["ZEND_VM_COMMUTATIVE"];
-                }
+                $spec = parse_spec_rules($def, $lineno, $m[10]);
             }
+            $opcodes[$code] = new Opcode($code, $op, $op1, $op2, $flags, $spec, hot: $hot, is_type_spec: true);
             $opnames[$op] = $code;
             $handler = $code;
             $helper = null;
@@ -2742,11 +2767,11 @@ function gen_vm($def, $skel) {
             if (isset($opnames[$op])) {
                 die("ERROR ($def:$lineno): Opcode with name '$op' is already defined.\n");
             }
-            $opcodes[$code] = array("op"=>$op,"code"=>"");
+            $opcodes[$code] = new Opcode($code, $op, [], [], 0, []);
             $opnames[$op] = $code;
         } else if ($handler !== null) {
           // Add line of code to current opcode handler
-            $opcodes[$handler]["code"] .= $line;
+            $opcodes[$handler]->sourceCode .= $line;
         } else if ($helper !== null) {
           // Add line of code to current helper
             $helpers[$helper]["code"] .= $line;
@@ -2757,24 +2782,24 @@ function gen_vm($def, $skel) {
 
     // Search for opcode handlers those are used by other opcode handlers
     foreach ($opcodes as $dsc) {
-        if (preg_match("/^\s*{\s*ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)\s*;\s*}\s*/", $dsc["code"], $m)) {
+        if (preg_match("/^\s*{\s*ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)\s*;\s*}\s*/", $dsc->sourceCode, $m)) {
             $op = $m[1];
             if (!isset($opnames[$op])) {
                 die("ERROR ($def:$lineno): Opcode with name '$op' is not defined.\n");
             }
-            $opcodes[$opnames[$dsc['op']]]['alias'] = $op;
+            $opcodes[$opnames[$dsc->name]]->alias = $op;
             if (!ZEND_VM_SPEC && ZEND_VM_GEN_KIND == ZEND_VM_KIND_SWITCH) {
                 $code = $opnames[$op];
-                $opcodes[$code]['use'] = 1;
+                $opcodes[$code]->use = true;
             }
-        } else if (preg_match_all("/ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)/m", $dsc["code"], $mm, PREG_SET_ORDER)) {
+        } else if (preg_match_all("/ZEND_VM_DISPATCH_TO_HANDLER\(\s*([A-Z_]*)\s*\)/m", $dsc->sourceCode, $mm, PREG_SET_ORDER)) {
             foreach ($mm as $m) {
                 $op = $m[1];
                 if (!isset($opnames[$op])) {
                     die("ERROR ($def:$lineno): Opcode with name '$op' is not defined.\n");
                 }
                 $code = $opnames[$op];
-                $opcodes[$code]['use'] = 1;
+                $opcodes[$code]->use = true;
             }
         }
     }
@@ -2795,13 +2820,13 @@ function gen_vm($def, $skel) {
 
     out($f,"static const char *zend_vm_opcodes_names[".($max_opcode + 1)."] = {\n");
     for ($i = 0; $i <= $max_opcode; $i++) {
-        out($f,"\t".(isset($opcodes[$i]["op"])?'"'.$opcodes[$i]["op"].'"':"NULL").",\n");
+        out($f,"\t".(isset($opcodes[$i])?'"'.$opcodes[$i]->name.'"':"NULL").",\n");
     }
     out($f, "};\n\n");
 
     out($f,"static uint32_t zend_vm_opcodes_flags[".($max_opcode + 1)."] = {\n");
     for ($i = 0; $i <= $max_opcode; $i++) {
-        out($f, sprintf("\t0x%08x,\n", isset($opcodes[$i]["flags"]) ? $opcodes[$i]["flags"] : 0));
+        out($f, sprintf("\t0x%08x,\n", isset($opcodes[$i]) ? $opcodes[$i]->flags : 0));
     }
     out($f, "};\n\n");
 
@@ -3013,16 +3038,16 @@ function gen_vm($def, $skel) {
         if (isset($used_extra_spec["TYPE"])) {
             out($f, "\tswitch (opcode) {\n");
             foreach ($opcodes as $code => $dsc) {
-                if (isset($dsc['type_spec'])) {
-                    $orig_op = $dsc['op'];
+                if ($dsc->type_spec !== []) {
+                    $orig_op = $dsc->name;
                     out($f, "\t\tcase $orig_op:\n");
-                    if (isset($dsc["spec"]["COMMUTATIVE"])) {
+                    if (isset($dsc->spec["COMMUTATIVE"])) {
                         out($f, "\t\t\tif (op->op1_type < op->op2_type) {\n");
                         out($f, "\t\t\t\tzend_swap_operands(op);\n");
                         out($f, "\t\t\t}\n");
                     }
                     $first = true;
-                    foreach ($dsc['type_spec'] as $code => $condition) {
+                    foreach ($dsc->type_spec as $code => $condition) {
                         $condition = format_condition($condition);
                         if ($first) {
                             out($f, "\t\t\tif $condition {\n");
@@ -3031,13 +3056,13 @@ function gen_vm($def, $skel) {
                             out($f, "\t\t\t} else if $condition {\n");
                         }
                         $spec_dsc = $opcodes[$code];
-                        if (isset($spec_dsc["spec"]["NO_CONST_CONST"])) {
+                        if (isset($spec_dsc->spec["NO_CONST_CONST"])) {
                             out($f, "\t\t\t\tif (op->op1_type == IS_CONST && op->op2_type == IS_CONST) {\n");
                             out($f, "\t\t\t\t\tbreak;\n");
                             out($f, "\t\t\t\t}\n");
                         }
-                        out($f, "\t\t\t\tspec = {$spec_dsc['spec_code']};\n");
-                        if (isset($spec_dsc["spec"]["COMMUTATIVE"]) && !isset($dsc["spec"]["COMMUTATIVE"])) {
+                        out($f, "\t\t\t\tspec = {$spec_dsc->spec_code};\n");
+                        if (isset($spec_dsc->spec["COMMUTATIVE"]) && !isset($dsc->spec["COMMUTATIVE"])) {
                             out($f, "\t\t\t\tif (op->op1_type < op->op2_type) {\n");
                             out($f, "\t\t\t\t\tzend_swap_operands(op);\n");
                             out($f, "\t\t\t\t}\n");
@@ -3051,10 +3076,10 @@ function gen_vm($def, $skel) {
             }
             $has_commutative = false;
             foreach ($opcodes as $code => $dsc) {
-                if (!isset($dsc['is_type_spec']) &&
-                    !isset($dsc['type_spec']) &&
-                    isset($dsc["spec"]["COMMUTATIVE"])) {
-                    $orig_op = $dsc['op'];
+                if (!$dsc->is_type_spec &&
+                    $dsc->type_spec === [] &&
+                    isset($dsc->spec["COMMUTATIVE"])) {
+                    $orig_op = $dsc->name;
                     out($f, "\t\tcase $orig_op:\n");
                     $has_commutative = true;
                 }
