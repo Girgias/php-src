@@ -1253,7 +1253,7 @@ function gen_labels($f, $spec, $kind, $prolog, &$specs, $switch_labels = array()
                     $def_op2_type = "ANY";
                 }
             }
-            $spec_extra = call_user_func_array("array_merge", extra_spec_handler($dsc) ?: array(array()));
+            $spec_extra = array_merge(...extra_spec_handler($dsc));
             $flags = extra_spec_flags($spec_extra);
             if ($flags) {
                 $specs[$num] .= " | " . implode(" | ", $flags);
