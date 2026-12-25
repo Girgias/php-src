@@ -35,14 +35,14 @@ Class [ <internal:standard> final class Directory ] {
 
       - Parameters [0] {
       }
-      - Return [ void ]
+      - Return [ null ]
     }
 
     Method [ <internal:standard> public method rewind ] {
 
       - Parameters [0] {
       }
-      - Return [ void ]
+      - Return [ null ]
     }
 
     Method [ <internal:standard> public method read ] {

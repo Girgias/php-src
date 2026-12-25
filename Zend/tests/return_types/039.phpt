@@ -7,4 +7,4 @@ class Foo {
 }
 ?>
 --EXPECTF--
-Fatal error: Foo::__unserialize(): Return type must be void when declared in %s on line %d
+Fatal error: Foo::__unserialize(): Return type must be null when declared in %s on line %d

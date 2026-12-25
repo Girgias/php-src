@@ -2365,9 +2365,6 @@ static uint32_t binary_op_result_type(
 
 static uint32_t zend_convert_type_declaration_mask(uint32_t type_mask) {
 	uint32_t result_mask = type_mask & MAY_BE_ANY;
-	if (type_mask & MAY_BE_VOID) {
-		result_mask |= MAY_BE_NULL;
-	}
 	if (type_mask & MAY_BE_CALLABLE) {
 		result_mask |= MAY_BE_STRING|MAY_BE_OBJECT|MAY_BE_ARRAY|MAY_BE_ARRAY_KEY_ANY|MAY_BE_ARRAY_OF_ANY|MAY_BE_ARRAY_OF_REF;
 	}

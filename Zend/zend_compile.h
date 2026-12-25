@@ -209,6 +209,7 @@ typedef struct _zend_oparray_context {
 	bool       in_jmp_frameless_branch;
 	bool       in_finally;
 	bool has_assigned_to_http_response_header;
+	bool fn_uses_void_return_type;
 } zend_oparray_context;
 
 /* Class, property and method flags                  class|meth.|prop.|const*/

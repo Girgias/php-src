@@ -1221,9 +1221,6 @@ static zend_always_inline bool zend_check_type_slow(
 	return zend_verify_scalar_type_hint(type_mask, arg,
 		current_frame ? ZEND_RET_USES_STRICT_TYPES() : ZEND_ARG_USES_STRICT_TYPES(),
 		is_internal);
-
-	/* Special handling for IS_VOID is not necessary (for return types),
-	 * because this case is already checked at compile-time. */
 }
 
 static zend_always_inline bool zend_check_type(
@@ -1493,6 +1490,7 @@ ZEND_API bool zend_verify_internal_return_type(const zend_function *zf, zval *re
 {
 	const zend_arg_info *ret_info = zf->internal_function.arg_info - 1;
 
+	// TODO: Fix somehow?
 	if (ZEND_TYPE_FULL_MASK(ret_info->type) & MAY_BE_VOID) {
 		if (UNEXPECTED(Z_TYPE_P(ret) != IS_NULL)) {
 			zend_verify_void_return_error(zf, zend_zval_value_name(ret), "");

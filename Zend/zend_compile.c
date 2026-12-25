@@ -344,6 +344,7 @@ void zend_oparray_context_begin(zend_oparray_context *prev_context, zend_op_arra
 	CG(context).labels = NULL;
 	CG(context).in_jmp_frameless_branch = false;
 	CG(context).in_finally = false;
+	CG(context).fn_uses_void_return_type = false;
 	CG(context).active_property_info_name = NULL;
 	CG(context).active_property_hook_kind = (zend_property_hook_kind)-1;
 }
@@ -1515,6 +1516,7 @@ zend_string *zend_type_to_string_resolved(const zend_type type, const zend_class
 	} else if (type_mask & MAY_BE_TRUE) {
 		str = add_type_string(str, ZSTR_KNOWN(ZEND_STR_TRUE), /* is_intersection */ false);
 	}
+	/* Necessary for error messages during compilation */
 	if (type_mask & MAY_BE_VOID) {
 		str = add_type_string(str, ZSTR_KNOWN(ZEND_STR_VOID), /* is_intersection */ false);
 	}
@@ -2670,7 +2672,7 @@ static void zend_emit_return_type_check(
 		zend_op *opline;
 
 		/* `return ...;` is illegal in a void function (but `return;` isn't) */
-		if (ZEND_TYPE_CONTAINS_CODE(type, IS_VOID)) {
+		if (CG(context).fn_uses_void_return_type) {
 			if (expr) {
 				if (expr->op_type == IS_CONST && Z_TYPE(expr->u.constant) == IS_NULL) {
 					zend_error_noreturn(E_COMPILE_ERROR,
@@ -8052,7 +8054,7 @@ ZEND_ATTRIBUTE_NODISCARD static zend_result zend_is_type_list_redundant_by_singl
 ZEND_ATTRIBUTE_NODISCARD static zend_result zend_compile_typename(zend_type *type_ptr, zend_ast *ast);
 
 ZEND_ATTRIBUTE_NODISCARD static zend_result zend_compile_typename_ex(
-		zend_type *type_ptr, zend_ast *ast, bool force_allow_null, bool *forced_allow_null) /* {{{ */
+		zend_type *type_ptr, zend_ast *ast, bool force_allow_null, bool *forced_allow_null, bool *has_void) /* {{{ */
 {
 	bool is_marked_nullable = ast->attr & ZEND_TYPE_NULLABLE;
 	zend_ast_attr orig_ast_attr = ast->attr;
@@ -8293,9 +8295,14 @@ ZEND_ATTRIBUTE_NODISCARD static zend_result zend_compile_typename_ex(
 		type_mask = ZEND_TYPE_PURE_MASK(type);
 	}
 
-	if ((type_mask & MAY_BE_VOID) && (ZEND_TYPE_IS_COMPLEX(type) || type_mask != MAY_BE_VOID)) {
-		zend_error_unwind(E_COMPILE_ERROR, "Void can only be used as a standalone type");
-		return FAILURE;
+	*has_void = false;
+	if (type_mask & MAY_BE_VOID) {
+		if ((ZEND_TYPE_IS_COMPLEX(type) || type_mask != MAY_BE_VOID)) {
+			zend_error_unwind(E_COMPILE_ERROR, "Void can only be used as a standalone type");
+			return FAILURE;
+		}
+		ZEND_TYPE_FULL_MASK(type) = MAY_BE_NULL;
+		*has_void = true;
 	}
 
 	if ((type_mask & MAY_BE_NEVER) && (ZEND_TYPE_IS_COMPLEX(type) || type_mask != MAY_BE_NEVER)) {
@@ -8312,7 +8319,14 @@ ZEND_ATTRIBUTE_NODISCARD static zend_result zend_compile_typename_ex(
 ZEND_ATTRIBUTE_NODISCARD static zend_result zend_compile_typename(zend_type *type_ptr, zend_ast *ast)
 {
 	bool forced_allow_null;
-	return zend_compile_typename_ex(type_ptr, ast, false, &forced_allow_null);
+	bool has_void;
+	return zend_compile_typename_ex(type_ptr, ast, false, &forced_allow_null, &has_void);
+}
+
+ZEND_ATTRIBUTE_NODISCARD static zend_result zend_compile_typename_check_void(zend_type *type_ptr, zend_ast *ast, bool *has_void)
+{
+	bool forced_allow_null;
+	return zend_compile_typename_ex(type_ptr, ast, false, &forced_allow_null, has_void);
 }
 
 /* May convert value from int to float. */
@@ -8553,8 +8567,9 @@ static void zend_compile_params(zend_ast *ast, zend_ast *return_type_ast, uint32
 		/* Use op_array->arg_info[-1] for return type */
 		arg_infos = safe_emalloc(list->children + 1, sizeof(zend_arg_info), 0);
 		arg_infos->name = NULL;
+		bool has_void = false;
 		if (return_type_ast) {
-			if (zend_compile_typename(&arg_infos->type, return_type_ast) == FAILURE) {
+			if (zend_compile_typename_check_void(&arg_infos->type, return_type_ast, &has_void) == FAILURE) {
 				zend_compile_error_bailout();
 			}
 			ZEND_TYPE_FULL_MASK(arg_infos->type) |= _ZEND_ARG_INFO_FLAGS(
@@ -8566,8 +8581,8 @@ static void zend_compile_params(zend_ast *ast, zend_ast *return_type_ast, uint32
 		arg_infos++;
 		op_array->fn_flags |= ZEND_ACC_HAS_RETURN_TYPE;
 
-		if (ZEND_TYPE_CONTAINS_CODE(arg_infos[-1].type, IS_VOID)
-				&& (op_array->fn_flags & ZEND_ACC_RETURN_REFERENCE)) {
+		CG(context).fn_uses_void_return_type = has_void;
+		if (has_void && (op_array->fn_flags & ZEND_ACC_RETURN_REFERENCE)) {
 			zend_string *func_name = get_function_or_method_name((zend_function *) op_array);
 			zend_error(E_DEPRECATED, "%pS(): Returning by reference from a void function is deprecated", func_name);
 			zend_string_release(func_name);
@@ -8674,9 +8689,10 @@ static void zend_compile_params(zend_ast *ast, zend_ast *return_type_ast, uint32
 		if (type_ast) {
 			uint32_t default_type = *default_ast_ptr ? Z_TYPE(default_node.u.constant) : IS_UNDEF;
 			bool force_nullable = default_type == IS_NULL && !is_promoted;
+			bool has_void = false;
 
 			op_array->fn_flags |= ZEND_ACC_HAS_TYPE_HINTS;
-			if (zend_compile_typename_ex(&arg_info->type, type_ast, force_nullable, &forced_allow_nullable) == FAILURE) {
+			if (zend_compile_typename_ex(&arg_info->type, type_ast, force_nullable, &forced_allow_nullable, &has_void) == FAILURE) {
 				zend_compile_error_bailout();
 			}
 			if (forced_allow_nullable) {
@@ -8687,7 +8703,7 @@ static void zend_compile_params(zend_ast *ast, zend_ast *return_type_ast, uint32
 				zend_string_release(func_name);
 			}
 
-			if (ZEND_TYPE_FULL_MASK(arg_info->type) & MAY_BE_VOID) {
+			if (has_void) {
 				zend_error_noreturn(E_COMPILE_ERROR, "void cannot be used as a parameter type");
 			}
 
@@ -9435,7 +9451,7 @@ static zend_op_array *zend_compile_func_decl_ex(
 
 		if (op_array->fn_flags & ZEND_ACC_HAS_RETURN_TYPE) {
 			const zend_arg_info *return_info = CG(active_op_array)->arg_info - 1;
-			if (ZEND_TYPE_CONTAINS_CODE(return_info->type, IS_VOID)) {
+			if (CG(context).fn_uses_void_return_type) {
 				zend_error_noreturn(E_COMPILE_ERROR,
 					"A void %s does not return a value, but #[\\NoDiscard] requires a return value",
 					CG(active_class_entry) != NULL ? "method" : "function");
@@ -9762,11 +9778,17 @@ static void zend_compile_prop_decl(zend_ast *ast, zend_ast *type_ast, uint32_t f
 		}
 
 		if (type_ast) {
-			if (zend_compile_typename(&type, type_ast) == FAILURE) {
+			bool has_void = false;
+			if (zend_compile_typename_check_void(&type, type_ast, &has_void) == FAILURE) {
 				zend_compile_error_bailout();
 			}
+			if (has_void) {
+				zend_error_noreturn(E_COMPILE_ERROR,
+					"Property %pS::$%pS cannot have type void",
+					ce->name, name);
+			}
 
-			if (ZEND_TYPE_FULL_MASK(type) & (MAY_BE_VOID|MAY_BE_NEVER|MAY_BE_CALLABLE)) {
+			if (ZEND_TYPE_FULL_MASK(type) & (MAY_BE_NEVER|MAY_BE_CALLABLE)) {
 				zend_string *str = zend_type_to_string(type);
 				zend_error_noreturn(E_COMPILE_ERROR,
 					"Property %pS::$%pS cannot have type %pS",
@@ -9885,13 +9907,18 @@ static void zend_compile_class_const_decl(zend_ast *ast, uint32_t flags, zend_as
 		zend_type type = ZEND_TYPE_INIT_NONE(0);
 
 		if (type_ast) {
-			if (zend_compile_typename(&type, type_ast) == FAILURE) {
+			bool has_void = false;
+			if (zend_compile_typename_check_void(&type, type_ast, &has_void) == FAILURE) {
 				zend_compile_error_bailout();
+			}
+			if (has_void) {
+				zend_error_noreturn(E_COMPILE_ERROR, "Class constant %pS::%pS cannot have type void",
+					ce->name, name);
 			}
 
 			uint32_t type_mask = ZEND_TYPE_PURE_MASK(type);
 
-			if (type_mask != MAY_BE_ANY && (type_mask & (MAY_BE_CALLABLE|MAY_BE_VOID|MAY_BE_NEVER))) {
+			if (type_mask != MAY_BE_ANY && (has_void || (type_mask & (MAY_BE_CALLABLE|MAY_BE_NEVER)))) {
 				zend_string *type_str = zend_type_to_string(type);
 
 				zend_error_noreturn(E_COMPILE_ERROR, "Class constant %pS::%pS cannot have type %pS",
