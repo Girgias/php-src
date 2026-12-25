@@ -24,7 +24,7 @@ foreach ($functions as $function) {
 }
 ?>
 --EXPECT--
-string(4) "void"
+string(4) "null"
 string(3) "int"
 string(5) "float"
 string(6) "string"

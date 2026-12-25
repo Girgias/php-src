@@ -2724,12 +2724,6 @@ static void zend_check_magic_method_arg_type(uint32_t arg_num, const zend_class_
 
 static void zend_check_magic_method_return_type(const zend_class_entry *ce, const zend_function *fptr, int error_type, int return_type)
 {
-	if (return_type == MAY_BE_VOID) {
-		if (fptr->common.fn_flags & ZEND_ACC_NODISCARD) {
-			zend_error_noreturn(error_type, "Method %pS::%pS cannot be #[\\NoDiscard]", ce->name, fptr->common.function_name);
-		}
-	}
-
 	if (!(fptr->common.fn_flags & ZEND_ACC_HAS_RETURN_TYPE)) {
 		/* For backwards compatibility reasons, do not enforce the return type if it is not set. */
 		return;
@@ -2818,7 +2812,7 @@ ZEND_API void zend_check_magic_method_implementation(const zend_class_entry *ce,
 	} else if (zend_string_equals_literal(lcname, ZEND_CLONE_FUNC_NAME)) {
 		zend_check_magic_method_args(0, ce, fptr, error_type);
 		zend_check_magic_method_non_static(ce, fptr, error_type);
-		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_VOID);
+		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_NULL);
 		zend_check_magic_method_no_nodiscard_attribute(ce, fptr, error_type);
 	} else if (zend_string_equals_literal(lcname, ZEND_GET_FUNC_NAME)) {
 		zend_check_magic_method_args(1, ce, fptr, error_type);
@@ -2830,14 +2824,14 @@ ZEND_API void zend_check_magic_method_implementation(const zend_class_entry *ce,
 		zend_check_magic_method_non_static(ce, fptr, error_type);
 		zend_check_magic_method_public(ce, fptr);
 		zend_check_magic_method_arg_type(0, ce, fptr, error_type, MAY_BE_STRING);
-		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_VOID);
+		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_NULL);
 		zend_check_magic_method_no_nodiscard_attribute(ce, fptr, error_type);
 	} else if (zend_string_equals_literal(lcname, ZEND_UNSET_FUNC_NAME)) {
 		zend_check_magic_method_args(1, ce, fptr, error_type);
 		zend_check_magic_method_non_static(ce, fptr, error_type);
 		zend_check_magic_method_public(ce, fptr);
 		zend_check_magic_method_arg_type(0, ce, fptr, error_type, MAY_BE_STRING);
-		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_VOID);
+		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_NULL);
 		zend_check_magic_method_no_nodiscard_attribute(ce, fptr, error_type);
 	} else if (zend_string_equals_literal(lcname, ZEND_ISSET_FUNC_NAME)) {
 		zend_check_magic_method_args(1, ce, fptr, error_type);
@@ -2881,7 +2875,7 @@ ZEND_API void zend_check_magic_method_implementation(const zend_class_entry *ce,
 		zend_check_magic_method_non_static(ce, fptr, error_type);
 		zend_check_magic_method_public(ce, fptr);
 		zend_check_magic_method_arg_type(0, ce, fptr, error_type, MAY_BE_ARRAY);
-		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_VOID);
+		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_NULL);
 		zend_check_magic_method_no_nodiscard_attribute(ce, fptr, error_type);
 	} else if (zend_string_equals_literal(lcname, ZEND_SET_STATE_FUNC_NAME)) {
 		zend_check_magic_method_args(1, ce, fptr, error_type);
@@ -2901,7 +2895,7 @@ ZEND_API void zend_check_magic_method_implementation(const zend_class_entry *ce,
 		zend_check_magic_method_args(0, ce, fptr, error_type);
 		zend_check_magic_method_non_static(ce, fptr, error_type);
 		zend_check_magic_method_public(ce, fptr);
-		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_VOID);
+		zend_check_magic_method_return_type(ce, fptr, error_type, MAY_BE_NULL);
 		zend_check_magic_method_no_nodiscard_attribute(ce, fptr, error_type);
 	}
 }
@@ -2953,6 +2947,13 @@ static zend_always_inline void zend_normalize_internal_type(zend_type *type) {
 	ZEND_ASSERT(!ZEND_TYPE_HAS_LITERAL_NAME(*type));
 	if (ZEND_TYPE_PURE_MASK(*type) != MAY_BE_ANY) {
 		ZEND_ASSERT(!ZEND_TYPE_CONTAINS_CODE(*type, IS_RESOURCE) && "resource is not allowed in a zend_type");
+	}
+	if (ZEND_TYPE_PURE_MASK(*type) & MAY_BE_VOID) {
+		ZEND_ASSERT(ZEND_TYPE_PURE_MASK(*type) == MAY_BE_VOID);
+		/* Convert void to null */
+		ZEND_TYPE_FULL_MASK(*type) &= ~MAY_BE_VOID;
+		ZEND_TYPE_FULL_MASK(*type) |= MAY_BE_NULL;
+		return;
 	}
 	zend_type *current;
 	ZEND_TYPE_FOREACH_MUTABLE(*type, current) {
@@ -3017,6 +3018,13 @@ static void zend_convert_internal_arg_info_type(zend_type *type, bool persistent
 				j++;
 			}
 		}
+	}
+	if (ZEND_TYPE_PURE_MASK(*type) & MAY_BE_VOID) {
+		ZEND_ASSERT(ZEND_TYPE_PURE_MASK(*type) == MAY_BE_VOID);
+		/* Convert void to null */
+		ZEND_TYPE_FULL_MASK(*type) &= ~MAY_BE_VOID;
+		ZEND_TYPE_FULL_MASK(*type) |= MAY_BE_NULL;
+		return;
 	}
 	if (ZEND_TYPE_IS_ITERABLE_FALLBACK(*type)) {
 		/* Warning generated an extension load warning which is emitted for every test

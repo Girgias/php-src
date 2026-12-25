@@ -35,7 +35,7 @@ Class [ <internal:Reflection> class ReflectionClass implements Stringable, Refle
 
       - Parameters [0] {
       }
-      - Return [ void ]
+      - Return [ null ]
     }
 
     Method [ <internal:Reflection, ctor> public method __construct ] {
@@ -357,7 +357,7 @@ Class [ <internal:Reflection> class ReflectionClass implements Stringable, Refle
         Parameter #1 [ <required> callable $initializer ]
         Parameter #2 [ <optional> int $options = 0 ]
       }
-      - Return [ void ]
+      - Return [ null ]
     }
 
     Method [ <internal:Reflection> public method resetAsLazyProxy ] {
@@ -367,7 +367,7 @@ Class [ <internal:Reflection> class ReflectionClass implements Stringable, Refle
         Parameter #1 [ <required> callable $factory ]
         Parameter #2 [ <optional> int $options = 0 ]
       }
-      - Return [ void ]
+      - Return [ null ]
     }
 
     Method [ <internal:Reflection> public method initializeLazyObject ] {
@@ -439,7 +439,7 @@ Class [ <internal:Reflection> class ReflectionClass implements Stringable, Refle
         Parameter #0 [ <required> string $name ]
         Parameter #1 [ <required> mixed $value ]
       }
-      - Tentative return [ void ]
+      - Tentative return [ null ]
     }
 
     Method [ <internal:Reflection> public method getDefaultProperties ] {

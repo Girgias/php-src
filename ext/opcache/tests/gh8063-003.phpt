@@ -25,7 +25,7 @@ new BadClass2();
 --EXPECTF--
 Autoloading BadClass2
 
-Fatal error: Declaration of BadClass2::dummy() must be compatible with Foo2::dummy(): void in %sBadClass2.inc on line %d
+Fatal error: Declaration of BadClass2::dummy() must be compatible with Foo2::dummy(): null in %sBadClass2.inc on line %d
 Autoloading Bar
 Autoloading Baz
 Finished

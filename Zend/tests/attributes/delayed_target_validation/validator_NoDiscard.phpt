@@ -61,7 +61,7 @@ Method [ <user> public method $hooked::set ] {
   - Parameters [1] {
     Parameter #0 [ <required> string $value ]
   }
-  - Return [ void ]
+  - Return [ null ]
 }
 
 array(2) {

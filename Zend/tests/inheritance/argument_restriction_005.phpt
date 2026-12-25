@@ -8,4 +8,4 @@ class Sub implements ArrayAccess {
 }
 ?>
 --EXPECTF--
-Fatal error: Declaration of Sub::offsetSet(): void must be compatible with ArrayAccess::offsetSet(mixed $offset, mixed $value): void in %sargument_restriction_005.php on line %d
+Fatal error: Declaration of Sub::offsetSet(): null must be compatible with ArrayAccess::offsetSet(mixed $offset, mixed $value): null in %sargument_restriction_005.php on line %d

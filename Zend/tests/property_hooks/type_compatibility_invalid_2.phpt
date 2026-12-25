@@ -12,4 +12,4 @@ class B extends A {
 
 ?>
 --EXPECTF--
-Fatal error: Declaration of B::$a::set(int $value): void must be compatible with A::$a::set(int|float $value): void in %s on line %d
+Fatal error: Declaration of B::$a::set(int $value): null must be compatible with A::$a::set(int|float $value): null in %s on line %d

@@ -26,7 +26,7 @@ new BadClass();
 Autoloading BadClass
 Autoloading Foo
 
-Fatal error: Declaration of BadClass::dummy() must be compatible with Foo::dummy(): void in %sBadClass.inc on line 5
+Fatal error: Declaration of BadClass::dummy() must be compatible with Foo::dummy(): null in %sBadClass.inc on line 5
 Autoloading Bar
 Autoloading Baz
 Finished

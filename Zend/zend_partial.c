@@ -316,9 +316,6 @@ static zend_ast *zp_simple_type_to_ast(uint32_t type)
 		case MAY_BE_BOOL:
 			name = ZSTR_KNOWN(ZEND_STR_BOOL);
 			break;
-		case MAY_BE_VOID:
-			name = ZSTR_KNOWN(ZEND_STR_VOID);
-			break;
 		case MAY_BE_NEVER:
 			name = ZSTR_KNOWN(ZEND_STR_NEVER);
 			break;
@@ -665,8 +662,8 @@ static zend_ast *zp_compile_forwarding_call(
 		call_ast = zend_ast_create(ZEND_AST_CALL, func_name_ast, args_ast);
 	}
 
-	/* Void and never functions can not 'return $expr' */
-	if (ZEND_TYPE_FULL_MASK(return_type) & (MAY_BE_VOID|MAY_BE_NEVER)) {
+	/* never functions can not 'return $expr' */
+	if (ZEND_TYPE_FULL_MASK(return_type) & MAY_BE_NEVER) {
 		stmts_ast = zend_ast_list_add(stmts_ast, call_ast);
 	} else {
 		zend_ast *return_ast = zend_ast_create(ZEND_AST_RETURN, call_ast);

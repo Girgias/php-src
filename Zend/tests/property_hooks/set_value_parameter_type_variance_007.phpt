@@ -20,4 +20,4 @@ class B extends A {
 
 ?>
 --EXPECTF--
-Fatal error: Declaration of B::$prop::set(Y $prop): void must be compatible with A::$prop::set(X $prop): void in %s on line %d
+Fatal error: Declaration of B::$prop::set(Y $prop): null must be compatible with A::$prop::set(X $prop): null in %s on line %d

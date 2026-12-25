@@ -177,7 +177,7 @@ Method [ <user> public method $v2::set ] {
   - Parameters [1] {
     Parameter #0 [ <required> string $value ]
   }
-  - Return [ void ]
+  - Return [ null ]
 }
 
 array(2) {

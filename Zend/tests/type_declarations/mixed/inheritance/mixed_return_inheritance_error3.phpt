@@ -1,5 +1,5 @@
 --TEST--
-Test that the void return type can't be overridden by the mixed type
+Test that the void alias type as a return type can't be overridden by the mixed type
 --FILE--
 <?php
 
@@ -15,4 +15,4 @@ class Bar extends Foo
 
 ?>
 --EXPECTF--
-Fatal error: Declaration of Bar::method(): mixed must be compatible with Foo::method(): void in %s on line %d
+Fatal error: Declaration of Bar::method(): mixed must be compatible with Foo::method(): null in %s on line %d

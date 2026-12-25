@@ -63,7 +63,7 @@ string(2232) "Class [ <internal:Core> class Exception implements Stringable, Thr
 
       - Parameters [0] {
       }
-      - Return [ void ]
+      - Return [ null ]
     }
 
     Method [ <internal:Core, ctor> public method __construct ] {
@@ -79,7 +79,7 @@ string(2232) "Class [ <internal:Core> class Exception implements Stringable, Thr
 
       - Parameters [0] {
       }
-      - Tentative return [ void ]
+      - Tentative return [ null ]
     }
 
     Method [ <internal:Core, prototype Throwable> final public method getMessage ] {
